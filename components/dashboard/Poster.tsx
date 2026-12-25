@@ -1,4 +1,5 @@
 "use client";
+import {aiFetch,inDemo} from "@/lib/demo/client";
 
 import {useBrand,paletteFor} from "./BrandKit";
 import Reel from "./Reel";
@@ -333,12 +334,13 @@ export default function Poster({
     setAiBusy(true);
     setAiNote(null);
     try {
-      const res = await fetch("/api/campaign", {
+      const res = await aiFetch("/api/campaign", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ kind: "image", product: product.trim() || brand }),
       });
       if (res.status === 429) { setAiNote("Too many AI requests — try again in a minute."); return; }
+      if(!res.ok&&inDemo()){setPhoto(null);setAiNote("Sample artwork · Live image unavailable. Edit your poster or upload a photo.");return}
       if (!res.ok) { setAiNote("AI image generation is unavailable right now — keeping current artwork."); return; }
       const data = (await res.json()) as { image?: unknown };
       if (typeof data.image === "string" && data.image.length > 100) {

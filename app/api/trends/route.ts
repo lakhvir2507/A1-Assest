@@ -148,13 +148,15 @@ function buildIdea(
 }
 
 export async function POST(request: Request) {
-  const user = await getVerifiedUser();
+  const demo = request.headers.get("x-lift-demo")==="1" ? await (await import("@/lib/demo/quota")).visitor(request,"research") : null
+  if(demo instanceof Response)return demo
+  const user = demo ?? await getVerifiedUser();
   if (!user) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
   if (rateLimited(user.id)) {
     return NextResponse.json({ error: "Too many requests. Try again shortly." }, { status: 429 });
   }
 
-  const business = await getBusinessRow();
+  const business = demo?.business ?? await getBusinessRow();
   if (!business || !business.onboarding_completed) {
     return NextResponse.json({ error: "Complete your business profile first." }, { status: 403 });
   }

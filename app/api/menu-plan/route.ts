@@ -37,14 +37,16 @@ function weekdayIndex(iso: string): number {
   return new Date(iso + "T00:00:00Z").getUTCDay();
 }
 
-export async function POST() {
-  const user = await getVerifiedUser();
+export async function POST(request:Request) {
+  const demo = request.headers.get("x-lift-demo")==="1" ? await (await import("@/lib/demo/quota")).visitor(request,"campaign") : null
+  if(demo instanceof Response)return demo
+  const user = demo ?? await getVerifiedUser();
   if (!user) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
   if (rateLimited(user.id)) {
     return NextResponse.json({ error: "Too many requests. Try again shortly." }, { status: 429 });
   }
 
-  const business = await getBusinessRow();
+  const business = demo?.business ?? await getBusinessRow();
   if (!business || !business.onboarding_completed) {
     return NextResponse.json({ error: "Complete your business profile first." }, { status: 403 });
   }
@@ -83,6 +85,7 @@ export async function POST() {
   // Weak weekday: lowest average revenue, unique minimum, 2+ samples, >=2 comparable.
   let weakWeekday: string | null = null;
   try {
+    if(demo)weakWeekday="Tuesday";else {
     const supabase = await createClient();
     const minDay = addDays(today, -89);
     const { data, error } = await supabase
@@ -107,6 +110,7 @@ export async function POST() {
         const atMin = avgs.filter((a) => a.avg === min);
         if (atMin.length === 1) weakWeekday = WEEKDAYS[atMin[0].wd];
       }
+    }
     }
   } catch {
     // Metrics unavailable — proceed without a weak-day hint.

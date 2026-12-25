@@ -301,10 +301,10 @@ export default function SiteInteractive() {
         </p>
 
         <div className="hero-actions">
-          <button className="btn btn-outline btn-hero" onClick={() => openDialog("view-demo")}>
+          <a className="btn btn-outline btn-hero" href="/demo">
             <PlayIcon />
-            View demo
-          </button>
+            Try demo
+          </a>
           <Link href="/signup" className="btn btn-solid btn-hero">
             Get started
             <ArrowIcon />

@@ -1,4 +1,6 @@
 "use client";
+import {aiFetch,inDemo} from "@/lib/demo/client";
+import {sampleClient} from "@/lib/demo/client";
 
 import {usePage} from "./Desk"
 import { useEffect, useMemo, useState } from "react";
@@ -214,7 +216,7 @@ export default function Marketing({
     setBusy(true);
     setNote("Generating…");
     try {
-      const res = await fetch("/api/pack", {
+      const res = await aiFetch("/api/pack", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -224,6 +226,12 @@ export default function Marketing({
         }),
       });
       if (res.status === 429) { setNote("Too many requests — try again in a minute."); return; }
+      if(inDemo()&&!res.ok){
+        if(kind==="pack")setPack(DEMO_PACKS.cafe)
+        else setReviews({positive:"Thank you for stopping by!",negative:"We are sorry to hear this. Could you share more about your visit?",reviewRequest:"How was your visit to Maple Cafe?",quickReplies:[]})
+        setNote("Sample content · Live request unavailable.")
+        return
+      }
       if (!res.ok) {
         const d = (await res.json().catch(() => ({}))) as { error?: string };
         setNote(d.error ?? "Generation is unavailable right now.");
@@ -306,7 +314,7 @@ export default function Marketing({
     setSaving(true);
     setNote(null);
     try {
-      const supabase = createClient();
+      const supabase = (owner==="demo"?sampleClient():createClient());
       const draft = {
         headline: pack.posterHeadline || pack.title,
         caption: pack.caption,

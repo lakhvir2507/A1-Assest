@@ -1,4 +1,5 @@
-"use client"
+"use client";
+import {aiFetch,inDemo} from "@/lib/demo/client"
 import VideoGenerator from "./VideoGenerator"
 import { useEffect, useRef, useState } from "react"
 
@@ -16,9 +17,9 @@ export default function Reel({logo,base,ink,brand,city,headline,product,cta,phot
  async function speak(){
   P(true);clear();setNote("Creating narration…")
   try{
-   const r=await fetch("/api/narrate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:(script??suggested).trim(),speaker:voice})})
+   const r=await aiFetch("/api/narrate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:(script??suggested).trim(),speaker:voice})})
    if(!r.ok){setNote(r.status===429?"Voice limit reached. Try later or upload a recording.":"Voice unavailable. Try uploading a recording.");return}
-   A(URL.createObjectURL(await r.blob()));setNote("Preview your narration before exporting.")
+   A(URL.createObjectURL(await r.blob()));setNote(r.headers.get("x-demo-sample")?"Sample voiceover · Maple Cafe, not your entered text.":"Preview your narration before exporting.")
   }catch{setNote("Voice request failed. Check your connection.")}finally{P(false)}
  }
  const stop=useRef<()=>void>(()=>{})

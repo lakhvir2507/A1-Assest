@@ -10,6 +10,14 @@ LocalLift AI is a marketing workspace for cafés, shops and service businesses. 
 
 *Dashboard preview with fictional café data. The app starts with your own business profile and sales entries.*
 
+## Try the interactive demo
+
+Select **Try demo** on the landing page or open [the local demo](http://localhost:3000/demo). Maple Cafe starts with 30 completed days and three sample campaigns. Add today’s sales, create a Tuesday promotion and try two QR offers.
+
+Demo edits use tab session storage. They survive reloads, expire after 24 hours and can be cleared with **Exit demo**. **Reset** restores the sample without replenishing allowances. Team access, live publishing and account changes are excluded. Use fictional information only.
+
+Each browser cookie gets 3 image requests, 5 shared text requests, 2 shared research requests and 2 voice requests per 24 hours. Requests count even on provider errors. Local exports are unrestricted. The counter function stores hashed visitor IDs separately from owner data and prunes expired counters on subsequent requests. Clearing cookies or changing browsers can start another allowance. Set provider-side spending caps before opening the demo to a large audience.
+
 ## What you can do
 
 | Workspace | Tools |
@@ -55,6 +63,7 @@ For a **fresh database**, open the Supabase SQL Editor and run these files in or
 | 3 | [Campaigns](supabase/migrations/20261224000001_campaigns.sql) | Drafts, tests and results |
 | 4 | [Workspaces](supabase/migrations/20261225000001_workspaces.sql) | Client records, brand kits and calendars |
 | 5 | [Calendar team](supabase/migrations/20261226000001_calendar_team.sql) | Restricted calendar sharing |
+| 6 | [Demo limits](supabase/migrations/20261227000000_demo_limits.sql) | Isolated visitor counters for live demo AI |
 
 Enable email sign-in in Supabase Authentication. Under URL Configuration, set the site URL to `http://localhost:3000` and allow the two redirects used by the app.
 
@@ -116,6 +125,8 @@ node scripts/check-video.cjs
 ```
 
 These checks use local fixtures for provider behavior. They do not verify live delivery. The [team permissions test](scripts/check-team.cjs) requires PGlite separately. The [research test](scripts/check-research.cjs) uses real provider quota and simulates a Gemini rate limit to verify fallback.
+
+For demo quota tests, run `node scripts/check-demo.cjs` with PGlite installed. For browser checks, run `python scripts/check-demo-ui.py` with Playwright and Chromium while the local dev server is running. Set `CHROME_PATH` to use an existing Chrome installation.
 
 ## Deployment
 

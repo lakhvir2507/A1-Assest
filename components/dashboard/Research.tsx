@@ -1,4 +1,5 @@
 "use client";
+import {aiFetch,inDemo} from "@/lib/demo/client";
 
 import { useState } from "react";
 
@@ -23,7 +24,7 @@ export default function Research({ onUse }: { onUse: (idea: Idea) => void }) {
     setError(null);
     setResult(null);
     try {
-      const res = await fetch("/api/trends", { method: "POST" });
+      const res = await aiFetch("/api/trends", { method: "POST" });
       if (res.status === 429) { setError("Too many research requests — try again in a minute."); return; }
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
@@ -104,7 +105,7 @@ export default function Research({ onUse }: { onUse: (idea: Idea) => void }) {
           <p className="rs-meta">Checked {checked}</p>
           <span className="rs-scope">India · {result.provider || "Market research"}</span>
           <div className="rs-summary" role="status">
-            <span className="rs-label">Evidence</span>
+            <span className="rs-label">{result.provider==="Sample only"?"Practice example":"Evidence"}</span>
             {result.summary}
             <p className="rs-caveat">
               This reflects national coverage and doesn&apos;t prove demand in your city — treat it

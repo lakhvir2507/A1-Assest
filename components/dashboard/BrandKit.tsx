@@ -1,4 +1,5 @@
-"use client"
+"use client";
+import {sampleClient} from "@/lib/demo/client"
 import {createContext,useContext,useEffect,useState,type ReactNode} from "react"
 import {createClient} from "@/lib/supabase/client"
 export type Kit={base:string;accent:string;logo:string}
@@ -22,7 +23,7 @@ export function OwnerBrand({owner,children}:{owner:string;children:ReactNode}){
  useEffect(()=>{
   let active=true
   async function read(){
-   const {data,error}=await createClient().from("client_workspaces").select("data->brand").eq("owner_id",owner).eq("id",owner).maybeSingle()
+   const {data,error}=await (owner==="demo"?sampleClient():createClient()).from("client_workspaces").select("data->brand").eq("owner_id",owner).eq("id",owner).maybeSingle()
    if(!active)return
    if(!error)set(validated(data?.brand))
    else try{set(validated(JSON.parse(localStorage.getItem("lift-clients-v1:"+owner)||"[]").find((r:{id:string})=>r.id===owner)?.data?.brand))}catch{}

@@ -1,5 +1,6 @@
 "use client"
 
+import {inDemo} from "@/lib/demo/client"
 import {useEffect,useRef,useState} from "react"
 export default function VideoGenerator({subject,onClip,locked}:{subject:string;onClip:(url:string)=>void;locked:boolean}){
  const [prompt,P]=useState("Vertical cinematic commercial for "+subject+". Slow camera push-in, gentle natural movement, soft side lighting, detailed textures, clean background. One continuous shot, no lettering.")
@@ -45,7 +46,7 @@ export default function VideoGenerator({subject,onClip,locked}:{subject:string;o
   finally{B(false)}
  }
  return <details className="advancedVideo" onToggle={e=>{
- if(e.currentTarget.open&&!available)fetch("/api/readiness",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({feature:"video"})}).then(r=>r.json()).then(data=>enable(data.ready===true)).catch(()=>{})
+ if(!inDemo()&&e.currentTarget.open&&!available)fetch("/api/readiness",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({feature:"video"})}).then(r=>r.json()).then(data=>enable(data.ready===true)).catch(()=>{})
  }} style={{padding:12,border:"1px solid #ffffff30",borderRadius:12,marginBottom:8}}>
  <summary>AI video · Wan 2.1</summary>
  <p>Optional · Generate a new five-second clip with an external tool. Skip this step to make a reel from your poster.</p>

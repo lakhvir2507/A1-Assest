@@ -1,4 +1,6 @@
 "use client";
+import {aiFetch,inDemo} from "@/lib/demo/client";
+import {sampleClient} from "@/lib/demo/client";
 
 import {usePage} from "./Desk"
 import { useCallback, useEffect, useState } from "react";
@@ -47,7 +49,7 @@ export default function Planner({
 
   const loadLocal = useCallback((): Campaign[] => {
     try {
-      const raw = localStorage.getItem(LS_KEY(owner));
+      const raw = (owner==="demo"?sessionStorage:localStorage).getItem(LS_KEY(owner));
       const arr = raw ? (JSON.parse(raw) as Campaign[]) : [];
       return Array.isArray(arr) ? arr.filter((c) => c && c.id && c.draft) : [];
     } catch {
@@ -57,7 +59,7 @@ export default function Planner({
 
   const persistLocal = useCallback((list: Campaign[]) => {
     try {
-      localStorage.setItem(LS_KEY(owner), JSON.stringify(list));
+      (owner==="demo"?sessionStorage:localStorage).setItem(LS_KEY(owner), JSON.stringify(list));
     } catch {
       /* storage full or unavailable — in-memory list still works this session */
     }
@@ -65,7 +67,7 @@ export default function Planner({
 
   const refresh = useCallback(async () => {
     try {
-      const supabase = createClient();
+      const supabase = (owner==="demo"?sampleClient():createClient());
       const { data, error } = await supabase
         .from("campaigns")
         .select("id,draft,status")
@@ -104,7 +106,7 @@ export default function Planner({
     setBusy(true);
     setNote("Planning — this sends your menu and marketing profile to the configured AI providers…");
     try {
-      const res = await fetch("/api/menu-plan", { method: "POST" });
+      const res = await aiFetch("/api/menu-plan", { method: "POST" });
       if (res.status === 429) { setNote("Too many planning requests — try again in a minute."); return; }
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
@@ -140,7 +142,7 @@ export default function Planner({
     const { product, channel, date, headline, caption, cta, audience } = input;
     const d = { product, channel, date, headline, caption, cta, audience };
     try {
-      const supabase = createClient();
+      const supabase = (owner==="demo"?sampleClient():createClient());
       const { data, error } = await supabase
         .from("campaigns")
         .insert({ owner_id: owner, draft: d, status })
@@ -169,7 +171,7 @@ export default function Planner({
 
   async function updateStatus(c: Campaign, status: string) {
     if (c.source === "cloud") {
-      const supabase = createClient();
+      const supabase = (owner==="demo"?sampleClient():createClient());
       const { error } = await supabase.from("campaigns").update({ status }).eq("id", c.id).eq("owner_id", owner).eq("status",c.status).select("id").single();
       if (error) { setNote("Status not confirmed. Reloading your campaigns…"); await refresh(); return; }
     } else {
@@ -187,7 +189,7 @@ export default function Planner({
   async function remove(c: Campaign) {
     if (!window.confirm("Delete this campaign? This can't be undone.")) return;
     if (c.source === "cloud") {
-      const supabase = createClient();
+      const supabase = (owner==="demo"?sampleClient():createClient());
       const { error } = await supabase.from("campaigns").delete().eq("id", c.id).eq("owner_id", owner).select("id").single();
       if (error) { setNote("Couldn't delete the campaign."); return; }
     } else {
@@ -292,7 +294,7 @@ export default function Planner({
       <Research onUse={useTrendIdea} />
 
       <details className="pl-lib" key={view} open={view==="library"}>
-        <summary>Campaign library ({campaigns.length}){usingLocal ? " — browser storage" : " — Cloud"}</summary>
+        <summary>Campaign library ({campaigns.length}){usingLocal ? " — browser storage" : owner==="demo"?" — This tab":" — Cloud"}</summary>
         {usingLocal && (
           <p className="pl-local">
             Cloud table isn&apos;t set up yet, so campaigns are saved in this browser only. Run the

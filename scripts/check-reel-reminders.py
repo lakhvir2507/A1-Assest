@@ -12,7 +12,7 @@ with sync_playwright() as pw:
  p.goto('http://localhost:5111')
  for f in ['react','react-dom']:p.add_script_tag(path='node_modules/'+f+'/umd/'+f+'.development.js')
  p.add_style_tag(path='app/workspace/work.css')
- p.add_script_tag(content="window.modules={Desk:{usePage:()=>null,workTabs:[]},react:React,client:{createClient:()=>({from:()=>({select(){return this},eq(){return {data:[]}}})})}};window.require=x=>window.modules[x.split('/').pop()];"+code)
+ p.add_script_tag(content="window.modules={Desk:{usePage:()=>null,workTabs:[]},react:React,client:{inDemo:()=>false,createClient:()=>({from:()=>({select(){return this},eq(){return {data:[]}}})})}};window.require=x=>window.modules[x.split('/').pop()];"+code)
  render="ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(modules.Workspace.default,{owner:'test',instagram:{id:'test',username:'demo',account:'1234'},automation:{id:'test',sender:'12345',language:'en_US',template:'demo'},name:'Flora Cafe',city:'Banga',item:'Coffee'}))"
  p.evaluate(render)
  print('rendered')

@@ -1,4 +1,6 @@
-"use client"
+"use client";
+import {aiFetch,inDemo} from "@/lib/demo/client";
+import {sampleClient} from "@/lib/demo/client"
 import {useState,useEffect} from "react"
 import {createClient} from "@/lib/supabase/client"
 import {BrandEditor,BrandContext,type Kit} from "@/components/dashboard/BrandKit"
@@ -51,7 +53,7 @@ function Watch({city,item}:{city:string;item:string}){
  async function search(){
   setWorking(true)
   try{
-   const response=await fetch("/api/trends",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"competitors",city,item})})
+   const response=await aiFetch("/api/trends",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"competitors",city,item})})
    const data=await response.json()
    setResult(response.ok?data:{summary:data.error||"Search unavailable. Try Maps.",sources:[]})
   }catch{setResult({summary:"Search unavailable. Try Maps.",sources:[]})}finally{setWorking(false)}
@@ -70,11 +72,11 @@ export default function Workspace({owner,name,city,item,automation,instagram}:{i
   let active=true;S(localDay());if(location.hash==="#brand")T(5);if(location.hash==="#team")T(6);if(location.hash==="#instagram")T(7)
   async function init(){
    let list:RecordRow[]=[],online=false,notice=""
-   try{const {data,error}=await createClient().from("client_workspaces").select("id,revision,data").eq("owner_id",owner)
+   try{const {data,error}=await (owner==="demo"?sampleClient():createClient()).from("client_workspaces").select("id,revision,data").eq("owner_id",owner)
     if(error)throw error
-    online=true;list=data||[];notice=list.length?"Client data loaded.":"Ready to save online."
-    if(hasLocal(key))notice+=" Local records also exist. Use Import device records to add missing clients."
-   }catch{try{list=JSON.parse(localStorage.getItem(key)||"[]")}catch{}
+    online=true;list=data||[];notice=owner==="demo"?"Sample workspace. Use fictional data only.":list.length?"Client data loaded.":"Ready to save online."
+    if(owner!=="demo"&&hasLocal(key))notice+=" Local records also exist. Use Import device records to add missing clients."
+   }catch{try{if(owner!=="demo")list=JSON.parse(localStorage.getItem(key)||"[]")}catch{}
     notice="Cloud workspaces unavailable. Save on this device only. Use a private device for contact data."}
    if(!active)return
    if(!list.some(x=>x.id===owner))list.unshift({id:owner,revision:0,data:fresh(name,city,item)})
@@ -91,13 +93,14 @@ export default function Workspace({owner,name,city,item,automation,instagram}:{i
   if(!row||busy)return
   B(true)
   try{
+   if(!cloud&&owner==="demo")throw Error()
    if(!cloud){localStorage.setItem(key,JSON.stringify(rows));M("Saved on this device.")}
    else{
-    const table=createClient().from("client_workspaces")
+    const table=(owner==="demo"?sampleClient():createClient()).from("client_workspaces")
     const revision=row.revision+1
     const result=await (row.revision?table.update({data:d,revision}).eq("owner_id",owner).eq("id",id).eq("revision",row.revision):table.insert({owner_id:owner,id,data:d,revision})).select("id").single()
     if(result.error||!result.data)throw Error()
-    setRows(rs=>rs.map(x=>x.id===id?{...x,revision}:x));M("Saved to cloud.")
+    setRows(rs=>rs.map(x=>x.id===id?{...x,revision}:x));M(owner==="demo"?"Saved in this demo.":"Saved to cloud.")
    }
    D(false)
    if(id===owner)window.dispatchEvent(new Event("lift-brand-saved"))
@@ -108,7 +111,7 @@ export default function Workspace({owner,name,city,item,automation,instagram}:{i
  const share=d.goal==="Visits"?[60,25,15]:d.goal==="Enquiries"?[25,60,15]:[35,35,30]
  const amount=(pct:number)=>Math.floor(d.budget*pct/100)
  return <div className="ws"><div className="clientArea">
- <header><a href="/dashboard">↖ LocalLift AI</a><div className="row"><span className="tag">{cloud?"Cloud connected":"Device only"}</span>
+ <header><a href="/dashboard">↖ LocalLift AI</a><div className="row"><span className="tag">{owner==="demo"?"This tab":cloud?"Cloud connected":"Device only"}</span>
  <select aria-label="Client workspace" disabled={busy} value={id} onChange={e=>switchTo(e.target.value)}>{rows.map(x=><option key={x.id} value={x.id}>{x.data.name}</option>)}</select>
  <button disabled={busy||dirty} onClick={()=>{const a=prompt("Client business name")?.trim();if(!a)return;const uuid=crypto.randomUUID();setRows([...rows,{id:uuid,revision:0,data:fresh(a,"","")}]);switchTo(uuid);D(true)}}>+ New client</button>
  <button className="accent" disabled={busy||!d.name.trim()} onClick={save}>{busy?"Saving…":"Save client"}</button></div></header>
@@ -116,12 +119,12 @@ export default function Workspace({owner,name,city,item,automation,instagram}:{i
  <div className="hero"><span className="tag">Agency workspace · {rows.length} {rows.length===1?"business":"businesses"}</span><h1>{d.name}</h1>
  <small>{d.days.filter(x=>x.done).length} of {d.days.length} posts complete · {due} follow-ups due · {d.rivals.length} offers tracked</small>
  <div className="notice" role="status">{msg}</div>
- {cloud&&hasLocal(key)&&<button onClick={()=>{try{const local:RecordRow[]=JSON.parse(localStorage.getItem(key)||"[]");const extra=local.filter(x=>!rows.some(r=>r.id===x.id&&r.revision>0));setRows([...rows.filter(r=>!extra.some(x=>x.id===r.id)),...extra.map(x=>({...x,revision:0}))]);I(0);M("Loaded "+extra.length+" unsynced clients. Save each client separately.")}catch{M("No usable local records.")}}} disabled={dirty}>Import device records</button>}
+ {owner!=="demo"&&cloud&&hasLocal(key)&&<button onClick={()=>{try{const local:RecordRow[]=JSON.parse(localStorage.getItem(key)||"[]");const extra=local.filter(x=>!rows.some(r=>r.id===x.id&&r.revision>0));setRows([...rows.filter(r=>!extra.some(x=>x.id===r.id)),...extra.map(x=>({...x,revision:0}))]);I(0);M("Loaded "+extra.length+" unsynced clients. Save each client separately.")}catch{M("No usable local records.")}}} disabled={dirty}>Import device records</button>}
  <details open={!d.city}><summary>Client details</summary><div className="grid">{(["name","city","item"] as const).map((k,i)=><label key={k}>{["Name","Location","Featured product or service"][i]}<input value={d[k]} maxLength={90} onChange={e=>patch({[k]:e.target.value})}/></label>)}</div><small>Separate from the owner profile. Save before leaving this page.</small></details></div>
  {tab===8&&<div className="grid">{rows.map(x=><section className="panel" key={x.id}><h2>{x.data.name}</h2><p>{x.data.city} · {x.data.days.length} posts · {x.data.leads.length} contacts</p><button onClick={()=>{if(!dirty||x.id===id){select(x.id);I(0);location.hash="calendar"}else M("Save before switching clients.")}}>Open calendar</button></section>)}</div>}
  <nav>{tabs.map((x,i)=><button key={x} aria-pressed={tab===i} onClick={()=>T(i)}>{x}</button>)}</nav>
- {tab===6&&<Team key={id} id={id} owner={owner} saved={cloud&&row.revision>0&&!dirty}/>}
- {tab===7&&<Schedule key={id} client={id} target={cloud&&instagram?.id===id?instagram:undefined} jobs={d.instagram||[]} posts={d.days} change={jobs=>patch({instagram:jobs})}/>}
+ {owner!=="demo"&&tab===6&&<Team key={id} id={id} owner={owner} saved={cloud&&row.revision>0&&!dirty}/>}
+ {owner!=="demo"&&tab===7&&<Schedule key={id} client={id} target={cloud&&instagram?.id===id?instagram:undefined} jobs={d.instagram||[]} posts={d.days} change={jobs=>patch({instagram:jobs})}/>}
  {tab===5&&<BrandEditor key={id} name={d.name} item={d.item} kit={d.brand} onChange={brand=>patch({brand})}/>}
  {tab===0&&<div className="grid"><div className="panel"><h2>Seven days of content</h2><small>Editable starting points for your team. Publishing is a separate action.</small><label>Start date<input type="date" value={start} onChange={e=>S(e.target.value)}/></label>
  <button className="accent" disabled={!start||!d.city.trim()||!d.name.trim()} onClick={()=>{if(!d.days.length||confirm("Replace this client’s current seven drafts?")){patch({days:week(d,start)});I(0)}}}>{d.days.length?"Replace week":"Create week"}</button>
@@ -130,7 +133,7 @@ export default function Workspace({owner,name,city,item,automation,instagram}:{i
  <label>Headline<input value={post.headline} onChange={e=>edit({headline:e.target.value})}/></label><label>Caption<textarea value={post.caption} onChange={e=>edit({caption:e.target.value})}/></label>
  <label><input type="checkbox" checked={post.done} onChange={e=>edit({done:e.target.checked})}/>Mark as complete</label>
  <button onClick={()=>calendar(post.date,post.headline)}>Calendar reminder</button>
- <Publish caption={post.caption} change={caption=>edit({caption})}/>
+ {owner!=="demo"&&<Publish caption={post.caption} change={caption=>edit({caption})}/>}
  <BrandContext.Provider value={d.brand}><Poster name={d.name} city={d.city} headline={post.headline} cta="Contact us" product={d.item} aiEnabled={false}/></BrandContext.Provider></>:<><h2>Build your week</h2><p>Set a location in Client details, then create a week to edit individual posts and export posters or reels.</p></>}</div></div>}
 
  {tab===1&&<div className="grid"><form className="panel" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);patch({rivals:[{name:String(f.get("name")),offer:String(f.get("offer")),source:String(f.get("source")),date:today},...d.rivals]});e.currentTarget.reset()}}>
@@ -138,7 +141,7 @@ export default function Workspace({owner,name,city,item,automation,instagram}:{i
  <label>Business<input name="name" required maxLength={100}/></label><label>Public offer<textarea required name="offer" maxLength={500}/></label><label>Source link<input type="url" name="source" required pattern="https://.*"/></label><button className="accent">Track offer</button></form>
  <div className="panel"><h2>Market notes</h2>{!d.rivals.length&&<p>Verified offers and response ideas will appear here.</p>}{d.rivals.map((r,i)=><div key={i} className="entry"><b>{r.name}</b> · {r.date}<p>{r.offer}</p><p>Try this · {/off|sale|discount|%/i.test(r.offer)?"Show what goes into "+d.item+" before matching a price cut.":/launch|new/i.test(r.offer)?"Film a customer FAQ about "+d.item+" and invite questions.":"Highlight a distinctive detail of "+d.item+" and track enquiries."}</p>
  <a href={r.source} target="_blank" rel="noreferrer">Source ↗</a> <button onClick={()=>patch({rivals:d.rivals.filter((_,j)=>j!==i)})}>Remove</button></div>)}</div></div>}
- {tab===2&&<GoogleCheck key={id} name={d.name} result={d.auditReport} apply={auditReport=>patch({auditReport})}/>}
+ {owner!=="demo"&&tab===2&&<GoogleCheck key={id} name={d.name} result={d.auditReport} apply={auditReport=>patch({auditReport})}/>}
  {tab===2&&<div className="grid"><div className="panel"><h2>Google Business Profile</h2><p>Manual self-audit. Check each item against your public listing. This score measures completeness only.</p><a href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(d.name+" "+d.city)} target="_blank" rel="noreferrer">Find listing ↗</a>
  {audit.map(([a])=><label key={a}><input type="checkbox" checked={d.checks.includes(a)} onChange={e=>patch({checks:e.target.checked?[...d.checks,a]:d.checks.filter(x=>x!==a)})}/>{a}</label>)}</div>
  <div className="panel"><b className="stat">{Math.round(100*d.checks.length/audit.length)}%</b><progress max={audit.length} value={d.checks.length}/><h2>Next actions</h2>{audit.filter(([a])=>!d.checks.includes(a)).map(([a,b])=><p key={a}>{b}</p>)}{d.checks.length===audit.length&&"Everything checked. Review monthly."}</div></div>}
@@ -162,7 +165,7 @@ export default function Workspace({owner,name,city,item,automation,instagram}:{i
   }
   patch({leads:[...d.leads,lead].sort((a,b)=>a.date.localeCompare(b.date))});form.reset()
  }}>
- <h2>Customer follow-ups</h2><CheckSetup feature="whatsapp" client={id}/>
+ <h2>Customer follow-ups</h2>{owner!=="demo"&&<CheckSetup feature="whatsapp" client={id}/>}
  <small>Save client after adding or cancelling reminders. Times use this device’s time zone.</small>
  <label>Name<input name="name" maxLength={70} required/></label><label>WhatsApp number including country code<input name="phone" type="tel" pattern="[0-9]{8,15}" required placeholder="919876543210"/></label>
  <label>Reminder date<input name="date" type="date" required defaultValue={today}/></label>
@@ -175,7 +178,7 @@ export default function Workspace({owner,name,city,item,automation,instagram}:{i
  const change=(next:Partial<Lead>)=>patch({leads:d.leads.map((v,j)=>i===j?{...v,...next}:v)})
  return <div className="entry" key={x.id||i}><b>{x.name}</b> · {x.when?new Date(x.when).toLocaleString():x.date}
  <p>{x.template||x.note}</p><small>{x.state||"Manual reminder"}{x.state==="queued"&&dirty?" · Save changes to sync":""}</small><div className="row">
- {!x.state&&<><a target="_blank" rel="noreferrer" href={"https://wa.me/"+x.phone+"?text="+encodeURIComponent(x.note)}>WhatsApp</a>
+ {owner!=="demo"&&!x.state&&<><a target="_blank" rel="noreferrer" href={"https://wa.me/"+x.phone+"?text="+encodeURIComponent(x.note)}>WhatsApp</a>
  <button onClick={()=>calendar(x.date,"Customer follow-up · "+x.name)}>Calendar</button>
  <button onClick={()=>change({date:new Date(Date.parse(x.date>today?x.date:today)+86400000).toISOString().slice(0,10)})}>Snooze one day</button>
  <button onClick={()=>change({state:"done"})}>Mark done</button></>}

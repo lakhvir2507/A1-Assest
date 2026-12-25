@@ -2,7 +2,9 @@ import {getVerifiedUser} from "@/lib/supabase/server"
 
 const hits=new Map<string,number[]>()
 export async function POST(req:Request){
- const user=await getVerifiedUser()
+ const demo = req.headers.get("x-lift-demo")==="1" ? await (await import("@/lib/demo/quota")).visitor(req,"voice") : null
+  if(demo instanceof Response)return demo
+  const user = demo ?? await getVerifiedUser()
  if(!user)return new Response(null,{status:401})
  const id=process.env.CLOUDFLARE_ACCOUNT_ID,token=process.env.CLOUDFLARE_API_TOKEN
  if(!id||!token)return new Response(null,{status:503})

@@ -1,4 +1,5 @@
 "use client";
+import {sampleClient} from "@/lib/demo/client";
 
 import {usePage} from "./Desk"
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -85,7 +86,7 @@ export default function Results({ owner,name }: { owner: string;name:string }) {
     setLoading(true);
     setError(null);
     try {
-      const supabase = createClient();
+      const supabase = (owner==="demo"?sampleClient():createClient());
       const { data, error: err } = await supabase
         .from("campaigns")
         .select("id,draft,status")
@@ -158,7 +159,7 @@ export default function Results({ owner,name }: { owner: string;name:string }) {
 
   async function writeDraft(c:Campaign, patch:Partial<Campaign["draft"]>){
     const draft={...c.draft,...patch,revision:crypto.randomUUID()};
-    const query=createClient().from("campaigns").update({draft}).eq("owner_id",owner).eq("id",c.id);
+    const query=(owner==="demo"?sampleClient():createClient()).from("campaigns").update({draft}).eq("owner_id",owner).eq("id",c.id);
     const matching=c.draft.revision?query.eq("draft->>revision",c.draft.revision):query.is("draft->>revision",null);
     const {data,error}=await matching.select("id").single();
     if(error||!data)return false;

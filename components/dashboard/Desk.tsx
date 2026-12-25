@@ -17,7 +17,7 @@ const core=new Set(["overview","trends","history","create","library","results","
 export const Composer=createContext({open:false,close:()=>{}})
 export const PageContext=createContext("")
 export const usePage=()=>useContext(PageContext)
-export function Desk({name,city,owner,analytics,growth,tools,workspace,agency=false}:{name:string;city:string;owner:string;analytics?:ReactNode;growth?:ReactNode;tools?:ReactNode;workspace:ReactNode;agency?:boolean}){
+export function Desk({name,city,owner,analytics,growth,tools,workspace,demo,agency=false}:{name:string;city:string;owner:string;analytics?:ReactNode;growth?:ReactNode;tools?:ReactNode;workspace:ReactNode;demo?:ReactNode;agency?:boolean}){
  const [creating,setCreating]=useState(false)
  const [more,setMore]=useState(false)
  const initial=agency?"calendar":"overview"
@@ -33,7 +33,7 @@ export function Desk({name,city,owner,analytics,growth,tools,workspace,agency=fa
     setCreating(true)
     history.replaceState(null,"","#create")
    }else if(key!=="create")setCreating(false)
-   const value=key==="new"&&!agency?"create":entries.some(x=>x.id===key&&key!=="profile")&&(!agency||workTabs.includes(key))?key:initial
+   const value=demo&&["team","profile","instagram"].includes(key)?initial:key==="new"&&!agency?"create":entries.some(x=>x.id===key&&key!=="profile")&&(!agency||workTabs.includes(key))?key:initial
    P(value);S(old=>old.includes(value)?old:[...old,value]);Q("");M(false)
    document.title=(entries.find(x=>x.id===value)?.label||"Overview")+" — LocalLift AI"
    requestAnimationFrame(()=>{window.scrollTo(0,0);nav.current?.querySelector('[aria-current]')?.scrollIntoView({block:"nearest"})})
@@ -49,7 +49,7 @@ export function Desk({name,city,owner,analytics,growth,tools,workspace,agency=fa
  },[agency,initial])
  useEffect(()=>{if(!mobile)return;const old=document.body.style.overflow;document.body.style.overflow="hidden";return()=>{document.body.style.overflow=old}},[mobile])
  const show=(pages:string[],content:ReactNode)=>seen.some(p=>pages.includes(p))?<div hidden={!pages.includes(page)}>{content}</div>:null
- const matches=(id:string,label:string)=>!query.trim()||(label+" "+id+" "+(({reels:"video voiceover wan",offers:"profit discount calculator",publish:"facebook whatsapp",reviews:"whatsapp",results:"pdf roi",create:"growth assistant weekly planner",customers:"follow ups reminders",posters:"image generator"} as Record<string,string>)[id]??"")).toLowerCase().includes(query.trim().toLowerCase())
+ const matches=(id:string,label:string)=>!(demo&&["team","profile","instagram"].includes(id))&&(!query.trim()||(label+" "+id+" "+(({reels:"video voiceover wan",offers:"profit discount calculator",publish:"facebook whatsapp",reviews:"whatsapp",results:"pdf roi",create:"growth assistant weekly planner",customers:"follow ups reminders",posters:"image generator"} as Record<string,string>)[id]??"")).toLowerCase().includes(query.trim().toLowerCase()))
  return <Composer.Provider value={{open:creating&&page==="create",close:()=>setCreating(false)}}><PageContext.Provider value={page}><div className={"ll-shell desk"+(mobile?" expanded":"")+(compact?" compact":"")} data-view={page}>
  {mobile&&<button aria-label="Close navigation" className="shade" onClick={()=>M(false)}/>}
  <aside className="rail" id="desk-navigation">
@@ -64,12 +64,12 @@ export function Desk({name,city,owner,analytics,growth,tools,workspace,agency=fa
  })}
  {!entries.some(x=>matches(x.id,x.label))&&<p>No matching tools</p>}
  </nav>
- <footer><span>{owner.trim()[0]?.toUpperCase()}</span><div><strong>{owner}</strong><small>Business owner</small></div><SignOutButton className="logout"/></footer>
+ <footer><span>{owner.trim()[0]?.toUpperCase()}</span><div><strong>{owner}</strong><small>{demo?"Sample café":"Business owner"}</small></div>{demo?<a href="/" className="exitDemo">Home</a>:<SignOutButton className="logout"/>}</footer>
  </aside>
  <div className="deskBody">
  <header className="deskTop"><button type="button" aria-label="Toggle navigation" aria-controls="desk-navigation" onClick={()=>innerWidth<961?M(true):C(!compact)}><PanelLeft size={18}/></button><span>{current.group}</span><ChevronRight size={14}/><strong>{current.label}</strong>
  <a className="deskAction" href={agency?"/dashboard#new":"#new"} aria-haspopup="dialog"><Sparkles size={15}/>Create campaign</a></header>
- <main className="deskContent">
+ <main className="deskContent">{demo}
  {!["overview","history","trends"].includes(page)&&<h1 className="deskTitle">{current.label}</h1>}
  {show(["overview","history","trends"],analytics)}
  {show(["create","library","research","posters","reels","publish"],growth)}

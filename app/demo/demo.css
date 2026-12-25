@@ -1,0 +1,11 @@
+.demoBar{margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:9px 14px;flex-wrap:wrap;padding:15px 18px;border:1px solid #99efd333;background:linear-gradient(108deg,#142e28,#111920);border-radius:16px;font-size:13px;color:#dcebe7}
+.demoBar b{color:#9af4cf;margin-right:12px}
+.demoBar span{color:#bdcbc8}
+.demoBar details,.demoBar [role=status]{flex-basis:100%}
+.demoBar summary{cursor:pointer;color:#bce5db}
+.demoBar button,.desk .exitDemo{background:#ffffff07;border:1px solid #ffffff28;color:#fff;font:inherit;padding:6px 11px;border-radius:9px;cursor:pointer}
+.demoLinks{display:flex;gap:8px}
+.demoBar button:hover{background:#ffffff18}
+.demoBar [role=status]{color:#ffd799}
+.demoBar p{line-height:1.55;margin-bottom:0}
+@media(max-width:630px){.demoBar{font-size:12px;padding:12px}.demoBar span{display:block}}

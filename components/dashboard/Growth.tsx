@@ -1,4 +1,5 @@
 "use client";
+import {aiFetch,inDemo} from "@/lib/demo/client";
 
 import {usePage,Composer} from "./Desk"
 import { useContext,useRef,useEffect, useMemo, useState } from "react";
@@ -54,7 +55,7 @@ export default function Growth({
   const [recommendation, setRecommendation] = useState<string | null>(null);
   const [posterKey, setPosterKey] = useState(0);
   // business.owner_id is the only stable identifier for this business.
-  const storageKey = `ll-growth-draft-${business.owner_id}`;
+  const storageKey = business.owner_id==="demo"?"lift-demo-draft":`ll-growth-draft-${business.owner_id}`;
 
   const insight = useMemo(() => {
     const closed = new Set((business.closed_weekdays ?? []).map((d) => d.toLowerCase()));
@@ -107,7 +108,7 @@ export default function Growth({
   // Load saved draft once per business (keyed by owner_id).
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(storageKey);
+      const raw = (business.owner_id==="demo"?sessionStorage:localStorage).getItem(storageKey);
       if (raw) setDraft({ ...initialDraft(), ...(JSON.parse(raw) as Partial<Draft>) });
     } catch { /* ignore corrupt drafts */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -115,7 +116,7 @@ export default function Growth({
 
   function saveDraft() {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(draft));
+      (business.owner_id==="demo"?sessionStorage:localStorage).setItem(storageKey, JSON.stringify(draft));
       setAiNote("Draft saved on this device.");
     } catch {
       setAiNote("Couldn't save the draft on this device.");
@@ -163,7 +164,7 @@ export default function Growth({
     setAiBusy(true);
     setAiNote(null);
     try {
-      const res = await fetch("/api/campaign", {
+      const res = await aiFetch("/api/campaign", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -335,7 +336,7 @@ export default function Growth({
             <div className="gr-field caption-field">
               <label htmlFor="gr-caption">Caption</label>
               <textarea id="gr-caption" value={draft.caption} onChange={set("caption")} />
-              <Publish caption={draft.caption} change={caption=>setDraft(d=>({...d,caption}))}/>
+              {business.owner_id==="demo"?<p>Preview only. Copy the caption below or export a poster. Publishing is off in the demo.</p>:<Publish caption={draft.caption} change={caption=>setDraft(d=>({...d,caption}))}/>}
             </div>
             {recommendation && (
               <div className="gr-rec" role="status">

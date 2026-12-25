@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import {saveSampleDay} from "@/lib/demo/client"
 import { saveDay } from "@/app/dashboard/actions";
 import type { Metric } from "./Analytics";
 
@@ -38,14 +39,14 @@ function fieldsFrom(r: Metric | null): Fields {
 }
 
 export default function DayEditor({
-  day: initialDay,
+  demo,day: initialDay,
   existing,
   today,
   minDay,
   rows,
   onClose,
 }: {
-  day: string;
+  demo?:boolean;day: string;
   existing: Metric | null;
   today: string;
   minDay: string;
@@ -97,7 +98,7 @@ export default function DayEditor({
     setError(null);
     setStatus("Saving…");
     try {
-      const result = await saveDay({
+      const result = await (demo?saveSampleDay:saveDay)({
         day,
         revenue: fields.revenue.trim(),
         orders: fields.orders.trim(),
@@ -107,7 +108,7 @@ export default function DayEditor({
       });
       if (result.ok) {
         setStatus("Saved.");
-        router.refresh();
+        if(!demo)router.refresh();
         dialogRef.current?.close(); // triggers JSX onClose -> parent unmount
       } else {
         setStatus(null);

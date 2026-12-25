@@ -151,7 +151,7 @@ export default function Analytics({
   return (
     <section className="ll-analytics">
       {editing !== undefined && canWrite && (
-        <DayEditor
+        <DayEditor demo={business.owner_id==="demo"}
           day={editing?.day ?? today}
           existing={editing ?? null}
           today={today}
