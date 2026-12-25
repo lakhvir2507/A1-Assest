@@ -1,0 +1,70 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+.yarn/cache/
+.yarn/unplugged/
+.yarn/install-state.gz
+
+# Next.js and generated builds
+.next/
+out/
+build/
+dist/
+next-env.d.ts
+*.tsbuildinfo
+.turbo/
+.cache/
+.vercel/
+.netlify/
+.wrangler/
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+!.env.local.example
+.envrc
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+credentials.json
+service-account*.json
+serviceAccount*.json
+*.local.json
+secrets/
+*.secret
+
+# Supabase CLI state and local data (keep migrations)
+supabase/.temp/
+supabase/.branches/
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.sql.gz
+
+# Logs, test output and local exports
+*.log
+coverage/
+playwright-report/
+test-results/
+__pycache__/
+*.py[cod]
+.venv/
+exports/
+recordings/
+*.bak
+*.tmp
+*.zip
+
+# Local editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp

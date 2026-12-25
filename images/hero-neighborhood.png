@@ -1,0 +1,3 @@
+cd "E:\A1 Assest"
+npm install
+npm run dev

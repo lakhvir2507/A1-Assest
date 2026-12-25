@@ -1,0 +1,269 @@
+/* LocalLift AI — dashboard polish pass (targeted fixes only) */
+
+/* Brand: the page renders an SVG mark, so hide the CSS duplicate. */
+.ll-brand .brand-mark {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: block;
+}
+.ll-brand:has(.brand-mark)::before { content: none; }
+
+/* Business block: name and city stack cleanly. */
+.ll-business > span:last-child {
+  display: block;
+  min-width: 0;
+}
+.ll-business-name,
+.ll-business-city { display: block; }
+
+/* Sidebar + nav sizing. */
+.ll-nav a svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.ll-nav a,
+.ll-brand {
+  overflow-wrap: anywhere;
+}
+
+/* Default active state: Overview when no other section is targeted. */
+.ll-shell:not(:has(:target)) .ll-nav a[href="#overview"],
+.ll-shell:has(#overview:target) .ll-nav a[href="#overview"] {
+  background: rgba(152, 245, 205, 0.12);
+  color: #bdf5da;
+  box-shadow: inset 2px 0 0 #98f5cd;
+}
+
+/* Account footer sign-out button styling. */
+.ll-account .ll-btn {
+  padding: 5px 12px;
+  font-size: 12px;
+  flex: none;
+}
+
+/* Anchor targets must not hide under the sticky sidebar. */
+.ll-analytics-header,
+.ll-panel,
+.ll-panel[id] {
+  scroll-margin-top: 24px;
+}
+
+/* Long words / names must not blow out layout. */
+.ll-shell,
+.ll-main,
+.ll-analytics {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.ll-analytics-title,
+.ll-hero-kicker,
+.ll-panel-title {
+  overflow-wrap: anywhere;
+}
+
+/* Sticky sidebar: clip horizontal overflow at the body level. */
+body:has(.ll-shell) {
+  overflow-x: clip;
+}
+
+/* 90-day chart: tighten bar gaps so bars stay readable. */
+.ll-chart-bars { gap: 3px; }
+.ll-shell:has(#trends:target) .ll-chart-bars,
+.ll-chart-bars:has(> .ll-bar-wrap:nth-child(60)) { gap: 2px; }
+
+/* ---------- Mobile header fit (real-device fixes at 375px) ---------- */
+@media (max-width: 850px) {
+  /* Full width, no page-level horizontal scroll, sticky still works. */
+  .ll-shell,
+  .ll-main {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  body:has(.ll-shell) {
+    overflow-x: clip;
+  }
+
+  /* Header: row 1 = brand + account, row 2 = full-width nav. */
+  .ll-sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    row-gap: 6px;
+    width: 100%;
+    max-width: 100%;
+    padding: 8px 12px;
+    background: rgba(13, 15, 19, 0.94);
+    backdrop-filter: blur(10px);
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .ll-brand {
+    grid-row: 1;
+    grid-column: 1;
+    padding: 0;
+    font-size: 13.5px;
+    min-width: 0;
+  }
+  .ll-brand .brand-mark { width: 22px; height: 22px; }
+
+  /* Business block is redundant on phone — the Overview header shows it. */
+  .ll-business { display: none; }
+
+  /* Account: pinned top-right, compact button, owner name hidden on phone. */
+  .ll-account {
+    grid-row: 1;
+    grid-column: 2;
+    gap: 6px;
+    padding: 0;
+    margin: 0;
+    border-top: 0;
+    justify-self: end;
+    display: flex;
+    align-items: center;
+  }
+  .ll-account-name { display: none; }
+  .ll-account .ll-btn {
+    padding: 5px 10px;
+    font-size: 11.5px;
+    flex: none;
+    white-space: nowrap;
+  }
+
+  /* Nav: second row, 3 equal columns x 2 rows (6 links), icon above an 11px label. */
+  .ll-nav {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+    width: 100%;
+    overflow: visible;
+  }
+  .ll-nav a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 7px 4px;
+    min-width: 0;
+    font-size: 11px;
+    line-height: 1.25;
+    text-align: center;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .ll-nav a svg { width: 16px; height: 16px; }
+  .ll-shell:has(#overview:target) .ll-nav a[href="#overview"],
+  .ll-shell:has(#trends:target) .ll-nav a[href="#trends"],
+  .ll-shell:has(#history:target) .ll-nav a[href="#history"],
+  .ll-shell:has(#marketing:target) .ll-nav a[href="#marketing"],
+  .ll-shell:has(#results:target) .ll-nav a[href="#results"] {
+    box-shadow: none;
+  }
+
+  .ll-main { padding: 16px 14px 44px; }
+
+  /* Hero: keep text readable — smooth left-to-right fade, no harsh seam. */
+  .ll-hero-banner {
+    min-height: 0;
+    padding: 20px;
+  }
+  .ll-hero-copy {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+  }
+  .ll-hero-art {
+    width: 74%;
+    opacity: 0.38;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 15%, #000 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 15%, #000 100%);
+  }
+  .ll-hero-kicker { font-size: 17px; }
+
+  /* Header + buttons wrap instead of clipping. */
+  .ll-analytics-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .ll-controls {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ll-controls .ll-segmented { flex-wrap: wrap; }
+  .ll-range-note { overflow-wrap: anywhere; }
+
+  /* KPIs: 2 equal columns, no overflow. */
+  .ll-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .ll-kpi { min-width: 0; }
+  .ll-kpi-value { font-size: 19px; overflow-wrap: anywhere; }
+  .ll-kpi-note { overflow-wrap: anywhere; }
+
+  /* Panels stack at full width. */
+  .ll-two-col {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .ll-panel {
+    min-width: 0;
+    padding: 16px;
+  }
+  .ll-panel-head { flex-wrap: wrap; }
+
+  /* Chart: bars, labels and readout all wrap/fit. */
+  .ll-chart-bars { height: 150px; gap: 2px; }
+  .ll-chart-axis {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .ll-axis-label { overflow-wrap: anywhere; }
+  .ll-chart-readout { overflow-wrap: anywhere; }
+
+  /* History: contain paint + scroll inside the panel so the visually-hidden
+     "Actions" header span can never widen the document. */
+  .ll-panel:has(.ll-history) {
+    position: relative;
+    contain: paint;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ll-history { min-width: 520px; }
+  .ll-history th { position: relative; }
+  .ll-history th .ll-visually-hidden {
+    left: 0;
+    top: 0;
+  }
+
+  /* Dialog stays responsive. */
+  .ll-dialog {
+    width: min(430px, calc(100vw - 24px));
+    max-height: 88dvh;
+  }
+
+  /* Anchor offsets account for the sticky top bar. */
+  .ll-analytics-header,
+  .ll-panel,
+  .ll-panel[id] {
+    scroll-margin-top: 96px;
+  }
+}
+
+/* Very narrow phones (e.g. 320–375px): squeeze the account button label. */
+@media (max-width: 400px) {
+  .ll-account .ll-btn {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+}

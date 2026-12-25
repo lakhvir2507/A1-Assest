@@ -1,0 +1,1035 @@
+/* ---------- Reset & base ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #000;
+  color: #fff;
+  font-family: var(--font-sans), "Inter", ui-sans-serif, system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+body {
+  min-height: 100svh;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid #9be8c4;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ---------- Layout shell ----------
+   .page is sized to exactly one viewport (100dvh) on normal screens.
+   It is NOT forced to clip vertical overflow at the body level — if
+   content ever needs more room (very short screens, large zoom), the
+   browser's natural window scroll takes over instead of a hidden
+   overflow hack. overflow:hidden here only clips this component's own
+   decorative layers, it does not lock page-level scrolling. */
+.page {
+  position: relative;
+  min-height: 100svh;
+  min-height: 100dvh;
+  background: #000;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.scene-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.chrome-layer {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 100svh;
+  min-height: 100dvh;
+}
+
+/* ---------- Header ---------- */
+.site-header {
+  width: min(82%, 1200px);
+  height: clamp(56px, 8dvh, 76px);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  transform: translateY(10px);
+  animation: fadeUp 550ms ease-out forwards;
+  animation-delay: 60ms;
+}
+
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+
+.brand-name {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 34px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nav-links li {
+  opacity: 0;
+  transform: translateY(10px);
+  animation: fadeUp 550ms ease-out forwards;
+}
+.nav-links li:nth-child(1) { animation-delay: 110ms; }
+.nav-links li:nth-child(2) { animation-delay: 150ms; }
+.nav-links li:nth-child(3) { animation-delay: 190ms; }
+.nav-links li:nth-child(4) { animation-delay: 230ms; }
+
+.nav-link {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.72);
+  background: none;
+  border: none;
+  padding: 6px 2px;
+  transition: color 180ms ease;
+}
+.nav-link:hover,
+.nav-link:focus-visible {
+  color: #9be8c4;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  transform: translateY(10px);
+  animation: fadeUp 550ms ease-out forwards;
+  animation-delay: 260ms;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 500;
+  border: 1px solid transparent;
+  transition: transform 160ms ease, background-color 160ms ease,
+    border-color 160ms ease, color 160ms ease;
+  white-space: nowrap;
+}
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-outline {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+.btn-outline:hover,
+.btn-outline:focus-visible {
+  border-color: rgba(255, 255, 255, 0.75);
+  transform: scale(1.025);
+}
+
+.btn-solid {
+  background: #fff;
+  color: #111;
+}
+.btn-solid:hover,
+.btn-solid:focus-visible {
+  background: #f1f1f1;
+  transform: scale(1.025);
+}
+
+.btn-hero {
+  height: 48px;
+  padding: 0 22px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+.btn-arrow {
+  display: inline-flex;
+  transition: transform 160ms ease;
+}
+.btn:hover .btn-arrow {
+  transform: translateX(3px);
+}
+
+/* Hamburger — explicit white color so SVG stroke="currentColor" is visible on black */
+.hamburger {
+  display: none;
+  background: none;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+.hamburger:hover,
+.hamburger:focus-visible {
+  border-color: rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.08);
+}
+.hamburger svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+/* ---------- Hero ----------
+   Spacing between the header, pill, headline, description and buttons
+   is expressed with dvh-aware clamp() so the whole stack compresses on
+   short viewports instead of overflowing the page. The artwork itself
+   is a background overlay (see .scene-art-wrap) and contributes no
+   height here. */
+.hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: clamp(6px, 1.6dvh, 20px) 24px 0;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(10, 10, 14, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.85);
+  opacity: 0;
+  transform: scale(0.975);
+  animation: pillIn 500ms ease-out forwards;
+  animation-delay: 260ms;
+}
+
+.pill-tag {
+  background: #fff;
+  color: #111;
+  font-weight: 700;
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.headline {
+  margin: clamp(8px, 2dvh, 20px) 0 0;
+  font-weight: 550;
+  font-size: clamp(30px, min(5.6vw, 7.2dvh), 64px);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  color: #fff;
+}
+
+.headline-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.14em;
+}
+
+.headline-line span {
+  display: block;
+  transform: translateY(100%);
+  animation: lineUp 950ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.headline-line:nth-child(1) span {
+  animation-delay: 340ms;
+}
+.headline-line:nth-child(2) span {
+  animation-delay: 480ms;
+}
+
+.subtext {
+  max-width: clamp(560px, 68vw, 760px);
+  margin: clamp(6px, 1.6dvh, 16px) auto 0;
+  font-size: clamp(15px, 1.4vw, 18px);
+  color: rgba(255, 255, 255, 0.62);
+  opacity: 0;
+  animation: fadeUp 700ms ease-out forwards;
+  animation-delay: 860ms;
+}
+
+.hero-actions {
+  margin-top: clamp(10px, 2dvh, 24px);
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.hero-actions .btn {
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  animation: popIn 420ms ease-out forwards;
+}
+.hero-actions .btn:nth-child(1) { animation-delay: 1000ms; }
+.hero-actions .btn:nth-child(2) { animation-delay: 1070ms; }
+
+/* ---------- Keyframes ---------- */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes pillIn {
+  from {
+    opacity: 0;
+    transform: scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes lineUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ---------- Scene (decorative artwork) ---------- */
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* OUTER box: spans full viewport so it NEVER clips the top of the
+   artwork or creates a hard horizontal cut. It only clips horizontal
+   overflow on narrow/mobile screens. */
+.scene-art-wrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Softly masked side cloud extensions behind the artwork to seamlessly
+   fill the left and right edges on wide displays (1920x880, 1536x730,
+   1366x650) without duplicating any shops. */
+.cloud-ext {
+  position: absolute;
+  bottom: -4%;
+  width: 44%;
+  height: 62dvh;
+  z-index: 0;
+  pointer-events: none;
+  filter: blur(28px);
+  animation: billow 18s ease-in-out infinite;
+}
+.cloud-ext.left {
+  left: -8%;
+  background:
+    radial-gradient(65% 80% at 15% 95%, rgba(124, 52, 214, 0.82), rgba(124, 52, 214, 0) 72%),
+    radial-gradient(55% 65% at 45% 85%, rgba(154, 88, 232, 0.45), rgba(154, 88, 232, 0) 70%),
+    radial-gradient(50% 55% at 10% 42%, rgba(92, 34, 178, 0.52), rgba(92, 34, 178, 0) 68%),
+    radial-gradient(40% 45% at 62% 52%, rgba(82, 210, 162, 0.14), rgba(82, 210, 162, 0) 70%);
+}
+.cloud-ext.right {
+  right: -8%;
+  background:
+    radial-gradient(65% 80% at 85% 95%, rgba(124, 52, 214, 0.82), rgba(124, 52, 214, 0) 72%),
+    radial-gradient(55% 65% at 55% 85%, rgba(154, 88, 232, 0.45), rgba(154, 88, 232, 0) 70%),
+    radial-gradient(50% 55% at 90% 42%, rgba(92, 34, 178, 0.52), rgba(92, 34, 178, 0) 68%),
+    radial-gradient(40% 45% at 38% 52%, rgba(82, 210, 162, 0.14), rgba(82, 210, 162, 0) 70%);
+  animation-delay: -7s;
+}
+
+.cloud-ext-inner {
+  position: absolute;
+  bottom: -2%;
+  width: 32%;
+  height: 46dvh;
+  z-index: 0;
+  pointer-events: none;
+  filter: blur(18px);
+  animation: billow 15s ease-in-out infinite;
+}
+.cloud-ext-inner.left {
+  left: 0;
+  background:
+    radial-gradient(80% 75% at 20% 90%, rgba(168, 108, 242, 0.42), rgba(168, 108, 242, 0) 72%),
+    radial-gradient(70% 60% at 55% 100%, rgba(110, 44, 198, 0.65), rgba(110, 44, 198, 0) 75%);
+  animation-delay: -3s;
+}
+.cloud-ext-inner.right {
+  right: 0;
+  background:
+    radial-gradient(80% 75% at 80% 90%, rgba(168, 108, 242, 0.42), rgba(168, 108, 242, 0) 72%),
+    radial-gradient(70% 60% at 45% 100%, rgba(110, 44, 198, 0.65), rgba(110, 44, 198, 0) 75%);
+  animation-delay: -10s;
+}
+
+/* INNER box: sized by available viewport height AND locked to the real
+   PNG aspect ratio (1983 x 793 = 2.5 / 1), centered horizontally and
+   anchored to the bottom. This keeps the entire central café and glowing
+   coffee cup completely uncropped on wide/short desktops, while letting
+   outer edges crop naturally on narrow mobile screens. Every anchored
+   effect (steam, halos, windows, glints, bulbs, fireflies) lives inside
+   this box so its % coordinates map 1:1 to the real image at all sizes. */
+.scene-art-inner {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  height: clamp(340px, 58dvh, 660px);
+  aspect-ratio: 2.5 / 1;
+  width: auto;
+  z-index: 1;
+}
+
+/* Horizontal feather mask on the PNG wrapper so left/right cloud edges
+   blend invisibly into .cloud-ext on wide screens. */
+.scene-art-img-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 7%,
+    #000 93%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 7%,
+    #000 93%,
+    transparent 100%
+  );
+}
+
+/* Vertical feather mask on the PNG itself so its uppermost 12% melts
+   smoothly into pure black with zero hard horizontal boundary. */
+.scene-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: bottom center;
+  display: block;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.55) 6%,
+    #000 13%,
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.55) 6%,
+    #000 13%,
+    #000 100%
+  );
+}
+
+/* Top fade sits ABOVE the artwork image (z-index: 2) to guarantee a
+   seamless transition into the black sky while keeping the coffee cup,
+   aurora, signs and windows bright. */
+.scene-top-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    to bottom,
+    #000 0%,
+    rgba(0, 0, 0, 0.45) 5%,
+    rgba(0, 0, 0, 0) 13%
+  );
+  pointer-events: none;
+}
+
+.scene-effects {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.cloud-edge {
+  position: absolute;
+  bottom: 0;
+  width: 24%;
+  height: 68%;
+  z-index: 2;
+  pointer-events: none;
+  filter: blur(8px);
+  animation: billow 16s ease-in-out infinite;
+}
+.cloud-edge.left {
+  left: 0;
+  background: radial-gradient(
+    120% 100% at 0% 100%,
+    rgba(118, 58, 196, 0.52),
+    rgba(118, 58, 196, 0) 70%
+  );
+}
+.cloud-edge.right {
+  right: 0;
+  background: radial-gradient(
+    120% 100% at 100% 100%,
+    rgba(118, 58, 196, 0.52),
+    rgba(118, 58, 196, 0) 70%
+  );
+  animation-delay: -6s;
+}
+@keyframes billow {
+  0%, 100% { transform: translateY(0) scale(1); opacity: 0.85; }
+  50% { transform: translateY(-3.5%) scale(1.035); opacity: 1; }
+}
+
+/* Full-width purple cloud band along the very bottom edge, so clouds
+   roll across the full bottom edge with no hard seam even on ultra-wide
+   screens. */
+.cloud-bottom {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  bottom: -4%;
+  height: 18dvh;
+  z-index: 2;
+  pointer-events: none;
+  filter: blur(10px);
+  background: linear-gradient(
+    to top,
+    rgba(98, 44, 174, 0.62),
+    rgba(98, 44, 174, 0) 85%
+  );
+  animation: billow 18s ease-in-out infinite;
+  animation-delay: -4s;
+}
+
+.mint-wisp {
+  position: absolute;
+  bottom: 14%;
+  width: 46%;
+  height: 40%;
+  z-index: 0;
+  background: radial-gradient(
+    60% 100% at 50% 100%,
+    rgba(120, 220, 180, 0.18),
+    rgba(120, 220, 180, 0) 70%
+  );
+  filter: blur(10px);
+  pointer-events: none;
+  animation: drift 14s ease-in-out infinite;
+}
+.mint-wisp.m1 { left: 8%; animation-delay: -3s; }
+.mint-wisp.m2 { right: 8%; animation-delay: -8s; }
+@keyframes drift {
+  0%, 100% { transform: translateX(0) translateY(0); opacity: 0.6; }
+  50% { transform: translateX(2%) translateY(-3%); opacity: 0.9; }
+}
+
+.star {
+  position: absolute;
+  background: #eafff3;
+  border-radius: 50%;
+  animation: twinkle linear infinite;
+  will-change: opacity;
+}
+.star.mint {
+  background: #9be8c4;
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.12; }
+  50% { opacity: 0.95; }
+}
+
+.shooting-star {
+  position: absolute;
+  width: 90px;
+  height: 1.5px;
+  background: linear-gradient(
+    to left,
+    rgba(255, 255, 255, 0.95),
+    rgba(255, 255, 255, 0)
+  );
+  border-radius: 2px;
+  opacity: 0;
+  animation: shoot 13s linear infinite;
+  transform: rotate(18deg);
+}
+.shooting-star.s2 {
+  animation-delay: 6s;
+  animation-duration: 16s;
+}
+.shooting-star.s3 {
+  animation-delay: 10.5s;
+  animation-duration: 14.5s;
+}
+@keyframes shoot {
+  0% { opacity: 0; transform: translate(0, 0) rotate(18deg); }
+  2% { opacity: 1; }
+  10% { opacity: 0; transform: translate(-220px, 140px) rotate(18deg); }
+  100% { opacity: 0; }
+}
+
+.mote {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #ffd8a0;
+  box-shadow: 0 0 6px 1px rgba(255, 200, 120, 0.7);
+  animation: rise linear infinite;
+  opacity: 0;
+}
+@keyframes rise {
+  0% { opacity: 0; transform: translate(0, 0); }
+  15% { opacity: 0.9; }
+  85% { opacity: 0.6; }
+  100% { opacity: 0; transform: translate(var(--dx, 10px), calc(var(--dy, -90px))); }
+}
+
+.steam {
+  position: absolute;
+  stroke: rgba(255, 255, 255, 0.55);
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0;
+  transform: translateX(-50%);
+  animation: steamFade 4.8s ease-in-out infinite;
+}
+.steam.s2 { animation-delay: 1.6s; }
+.steam.s3 { animation-delay: 3.2s; }
+@keyframes steamFade {
+  0% { opacity: 0; transform: translateX(-50%) translateY(6px) scaleY(0.9); }
+  25% { opacity: 0.62; }
+  60% { opacity: 0.35; }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-16px) scaleY(1.06); }
+}
+
+.halo {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 200, 120, 0.38),
+    rgba(255, 200, 120, 0) 70%
+  );
+  animation: breathe 4s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%, 100% { opacity: 0.35; transform: translate(-50%, 50%) scale(0.92); }
+  50% { opacity: 0.82; transform: translate(-50%, 50%) scale(1.08); }
+}
+
+/* Subtle warm flicker for shop windows, centered on each window and
+   sized in % so it tracks the artwork at every viewport size. */
+.window-glow {
+  position: absolute;
+  border-radius: 8px;
+  transform: translate(-50%, 50%);
+  background: radial-gradient(
+    65% 65% at 50% 50%,
+    rgba(255, 196, 120, 0.42),
+    rgba(255, 196, 120, 0) 75%
+  );
+  animation: flicker 3.4s ease-in-out infinite;
+}
+@keyframes flicker {
+  0%, 100% { opacity: 0.28; }
+  30% { opacity: 0.56; }
+  50% { opacity: 0.36; }
+  75% { opacity: 0.62; }
+}
+
+.glint {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  opacity: 0;
+  animation: glint 5s ease-in-out infinite;
+}
+@keyframes glint {
+  0%, 100% { opacity: 0; transform: translate(-50%, 50%) rotate(0deg) scale(0.6); }
+  50% { opacity: 0.92; transform: translate(-50%, 50%) rotate(45deg) scale(1); }
+}
+
+.bulb {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  transform: translate(-50%, 50%);
+  background: rgba(255, 210, 140, 0.28);
+  box-shadow: 0 0 4px rgba(255, 200, 120, 0.35);
+  animation: bulbChase 3.6s linear infinite;
+}
+@keyframes bulbChase {
+  0%, 85%, 100% { background: rgba(255, 210, 140, 0.28); box-shadow: 0 0 4px rgba(255, 200, 120, 0.35); }
+  8% { background: #ffdca0; box-shadow: 0 0 10px 3px rgba(255, 200, 120, 0.95); }
+}
+
+/* ---------- Mobile menu ---------- */
+.mobile-menu-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(2px);
+  z-index: 40;
+  opacity: 0;
+  animation: fadeIn 220ms ease-out forwards;
+}
+.mobile-menu {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(84%, 320px);
+  background: #0b0b0e;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  z-index: 41;
+  padding: 24px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  opacity: 0;
+  transform: translateX(10px);
+  animation: menuIn 260ms ease-out forwards;
+}
+@keyframes fadeIn {
+  to { opacity: 1; }
+}
+@keyframes menuIn {
+  to { opacity: 1; transform: translateX(0); }
+}
+.mobile-menu-close {
+  align-self: flex-end;
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.mobile-menu nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mobile-menu .nav-link {
+  padding: 12px 4px;
+  font-size: 16px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.mobile-menu-actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mobile-menu-actions .btn {
+  width: 100%;
+}
+
+/* ---------- Dialogs ----------
+   Dialogs remain independently scrollable (own overflow-y: auto) and
+   are not affected by the hero's layout fixes. */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  opacity: 0;
+  animation: fadeIn 200ms ease-out forwards;
+}
+.dialog {
+  width: min(92vw, 560px);
+  max-height: min(84vh, 640px);
+  overflow-y: auto;
+  background: #0d0d11;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  padding: 28px;
+  color: #fff;
+  opacity: 0;
+  transform: translateY(10px);
+  animation: dialogIn 260ms ease-out forwards;
+}
+@keyframes dialogIn {
+  to { opacity: 1; transform: translateY(0); }
+}
+.dialog h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.dialog p {
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+.dialog-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+}
+.dialog-wrap {
+  position: relative;
+}
+.step-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 16px;
+}
+.step {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.step-num {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+.accordion-item {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.accordion-trigger {
+  width: 100%;
+  background: none;
+  border: none;
+  color: #fff;
+  text-align: left;
+  padding: 14px 0;
+  font-size: 15px;
+  font-weight: 500;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.accordion-panel {
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height 240ms ease;
+}
+.accordion-panel.open {
+  max-height: 300px;
+}
+.accordion-panel p {
+  padding-bottom: 14px;
+}
+.example-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.example-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: left;
+}
+.example-card h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.example-card p {
+  font-size: 13px;
+  margin: 0;
+}
+.case-study-tag {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 3px 9px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  font-size: 12px;
+  color: #9be8c4;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 860px) {
+  .nav-links {
+    display: none;
+  }
+  .header-actions .btn-outline {
+    display: none;
+  }
+  .hamburger {
+    display: inline-flex;
+  }
+  .site-header {
+    width: 92%;
+    height: clamp(54px, 7.5dvh, 66px);
+  }
+  .hero {
+    padding-top: clamp(18px, 4dvh, 38px);
+  }
+  .headline {
+    font-size: clamp(32px, min(9.2vw, 6.2dvh), 42px);
+  }
+  .subtext {
+    max-width: 340px;
+    font-size: 15px;
+  }
+  .btn-hero {
+    height: 44px;
+    padding: 0 18px;
+    font-size: 14.5px;
+  }
+  /* Height-based artwork sizing on mobile so the central café and
+     glowing cup are large and prominent while outer shops crop naturally. */
+  .scene-art-inner {
+    height: clamp(320px, 49dvh, 460px);
+  }
+}
+
+@media (max-width: 420px) {
+  .hero-actions {
+    width: 100%;
+    max-width: 340px;
+  }
+  .hero-actions .btn {
+    flex: 1 1 auto;
+  }
+}
+
+/* On very short viewports / high accessibility zoom, let the page
+   grow naturally and scroll instead of forcing content to overflow
+   the composition — controls stay reachable. */
+@media (max-height: 560px) {
+  .page,
+  .chrome-layer {
+    min-height: auto;
+    height: auto;
+  }
+  body {
+    overflow-y: auto;
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .brand,
+  .nav-links li,
+  .header-actions,
+  .pill,
+  .headline-line span,
+  .subtext,
+  .hero-actions .btn {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .star,
+  .shooting-star,
+  .mote,
+  .steam,
+  .halo,
+  .glint,
+  .bulb,
+  .cloud-edge,
+  .cloud-ext,
+  .cloud-ext-inner,
+  .cloud-bottom,
+  .mint-wisp,
+  .window-glow {
+    animation: none !important;
+    opacity: 0.4;
+  }
+}
+
+:root{--font-sans:Inter,"Segoe UI",Arial,sans-serif}.lift-reel{margin-top:14px}.lift-reel small{color:#aac6bc}
