@@ -1,5 +1,6 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { signOutAction } from "@/app/auth/logout";
@@ -66,6 +67,7 @@ export default function SignOutButton({
         disabled={pending}
         aria-busy={pending}
       >
+        {className === "logout" && <LogOut size={16} aria-hidden="true" />}
         {pending ? "Signing out…" : label}
       </button>
     </div>

@@ -349,19 +349,30 @@
 .ll-panel-title { margin: 0; font-size: 15.5px; font-weight: 680; color: #eef1f4; }
 
 /* ---------- Chart ---------- */
-.ll-chart { position: relative; }
+.ll-chart {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 10px;
+  padding-top: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.ll-scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: right;
+  line-height: 0;
+}
 .ll-chart-bars {
   display: flex;
   align-items: flex-end;
-  gap: 3px;
+  min-width: 0;
   height: 200px;
-  padding-bottom: 2px;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 100% 50px, 40px 100%;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  gap: 3px;
+  background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 25%;
+  box-shadow: 0 1px var(--line);
 }
+.desk .ll-chart-bars:has(> :nth-child(60)) { gap: 1px; }
 .ll-bar-wrap {
   appearance: none;
   flex: 1 1 0;
@@ -371,7 +382,7 @@
   border: 0;
   background: transparent;
   cursor: pointer;
-  border-radius: 4px 4px 0 0;
+  border-radius: 4px;
 }
 .ll-bar-track {
   display: flex;
@@ -382,8 +393,8 @@
 .ll-bar {
   display: block;
   width: 100%;
-  min-height: 3px;
-  border-radius: 4px 4px 0 0;
+  min-height: 1px;
+  border-radius: 4px;
   background: linear-gradient(180deg, #98f5cd 0%, rgba(152, 245, 205, 0.35) 100%);
   transition: filter 0.12s ease;
 }
@@ -391,11 +402,20 @@
   display: block;
   width: 100%;
   height: 3px;
-  border-radius: 2px;
-  background: #4a5560;
+  border-radius: 4px;
+  background: var(--muted);
 }
-.ll-bar-gap { display: block; height: 100%; }
-.ll-bar-wrap:hover, .ll-bar-wrap:focus-visible, .ll-bar-wrap.is-active { outline: none; }
+.ll-bar-gap {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(135deg, transparent 0 3px, #9da3ad55 3px 5px);
+}
+.ll-gap-key { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 0; }
+.ll-gap-key span { width: 14px; }
+.ll-gap-key .ll-bar-gap { height: 14px; }
+.ll-chart .ll-chart-axis { grid-column: 2; margin-top: 12px; }
+.ll-chart .ll-axis-label { white-space: nowrap; }
+.ll-chart .ll-bar-wrap:focus-visible { z-index: 1; outline: 2px solid var(--mint); }
 .ll-bar-wrap.is-active .ll-bar { filter: brightness(1.25); }
 .ll-bar-wrap.is-active .ll-bar-zero { background: #98f5cd; }
 .ll-bar-wrap:focus-visible { box-shadow: inset 0 0 0 1.5px rgba(152, 245, 205, 0.7); }
@@ -424,7 +444,7 @@
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-left: 2px solid rgba(152, 245, 205, 0.45);
 }
-.ll-insight-label { display: block; font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #7f8892; }
+.ll-insight-label { display: block; font-size: 11.5px; font-weight: 600; letter-spacing: normal; color: var(--muted); }
 .ll-insight-value { display: block; margin-top: 3px; font-size: 17px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
 .ll-insight-note { margin: 5px 0 0; font-size: 12.5px; color: #8f98a2; }
 
@@ -476,8 +496,43 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 .ll-history th:nth-child(n+2), .ll-history td:nth-child(n+2) { text-align: right; }
-.ll-history td:last-child { width: 1%; white-space: nowrap; }
+.ll-history td:last-child { width: 1%; white-space: nowrap; padding-inline: 0; }
 .ll-history .ll-btn { padding: 5px 12px; font-size: 12px; }
+.ll-history tbody tr:nth-child(even) { background: #ffffff03; }
+.ll-history tbody tr:is(:hover,:focus-within) { background: #ffffff0b; }
+.ll-view-all { color: var(--mint); font-weight: 600; font-size: 13px; padding-block: 6px; }
+.ll-view-all:is(:hover,:focus-visible) { text-decoration: underline; }
+.desk[data-view="overview"] .ll-history .ll-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+.desk[data-view="overview"] .ll-history .ll-btn-ghost:enabled:is(:hover, :focus-visible) {
+  color: var(--mint);
+  text-decoration: underline;
+}
+.desk[data-view="overview"] #log-list:has(.ll-history) {
+  max-height: 70dvh;
+  overflow: auto;
+  padding-top: 0;
+}
+.desk[data-view="overview"] #log-list:has(.ll-history) .ll-panel-head {
+  padding-top: 20px;
+}
+@media (max-width: 850px) {
+  .desk[data-view="overview"] #log-list:has(.ll-history) .ll-panel-head {
+    padding-top: 16px;
+  }
+}
+.desk[data-view="overview"] .ll-history th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #14161a;
+  color: var(--muted);
+  white-space: nowrap;
+  box-shadow: inset 0 -1px var(--line);
+}
 .ll-panel:has(.ll-history) {
   max-height: none;
   overflow-x: auto;

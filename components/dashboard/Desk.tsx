@@ -1,6 +1,6 @@
 "use client"
 import {useState,useEffect,useRef,createContext,useContext,type ReactNode} from "react"
-import {ArrowUpRight,LayoutDashboard,ChartNoAxesCombined,NotebookPen,Sparkles,Library,Image as Picture,Clapperboard,CalendarDays,MessagesSquare,PartyPopper,MapPin,ScanSearch,Users,Palette,Instagram,Store,UsersRound,Search,X,ChevronRight,ChevronDown,Send,ChartPie,FlaskConical,Contact,FileText,Newspaper,Coins,PenLine,PanelLeft, type LucideIcon} from "lucide-react"
+import {Plus,ArrowUpRight,LayoutDashboard,ChartNoAxesCombined,NotebookPen,Sparkles,Library,Image as Picture,Clapperboard,CalendarDays,MessagesSquare,PartyPopper,MapPin,ScanSearch,Users,Palette,Instagram,Store,UsersRound,Search,X,ChevronRight,ChevronDown,Send,ChartPie,FlaskConical,Contact,FileText,Newspaper,Coins,PenLine,PanelLeft, type LucideIcon} from "lucide-react"
 import SignOutButton from "@/components/SignOutButton"
 type Entry=[string,string,LucideIcon]
 const groups:[string,Entry[]][]=[
@@ -21,6 +21,7 @@ export function Desk({name,city,owner,analytics,growth,tools,workspace,demo,agen
  const [range,setRange]=useState<7|30|90>(30)
  const [creating,setCreating]=useState(false)
  const [more,setMore]=useState(false)
+ const [expanded,setExpanded]=useState<Record<string,boolean>>({})
  const initial=agency?"calendar":"overview"
  const [page,P]=useState(initial),[query,Q]=useState(""),[mobile,M]=useState(false),[compact,C]=useState(false)
  const [seen,S]=useState<string[]>([initial])
@@ -35,6 +36,8 @@ export function Desk({name,city,owner,analytics,growth,tools,workspace,demo,agen
     history.replaceState(null,"","#create")
    }else if(key!=="create")setCreating(false)
    const value=demo&&["team","profile","instagram"].includes(key)?initial:key==="new"&&!agency?"create":entries.some(x=>x.id===key&&key!=="profile")&&(!agency||workTabs.includes(key))?key:initial
+   const group = entries.find(entry => entry.id === value)?.group
+   if (group) setExpanded(old => old[group] ? old : {...old,[group]:true})
    P(value);S(old=>old.includes(value)?old:[...old,value]);Q("");M(false)
    document.title=(entries.find(x=>x.id===value)?.label||"Overview")+" — LocalLift AI"
    requestAnimationFrame(()=>{window.scrollTo(0,0);nav.current?.querySelector('[aria-current]')?.scrollIntoView({block:"nearest"})})
@@ -58,10 +61,28 @@ export function Desk({name,city,owner,analytics,growth,tools,workspace,demo,agen
  <a className="identity" href={href("clients")} onClick={()=>M(false)}><span>{name.trim()[0]}</span><div><strong>{name}</strong><small>{city||"My business"}</small></div><ChevronDown size={16}/></a>
  <label className="find"><Search size={16}/><input type="search" ref={search} placeholder="Find a tool" aria-label="Find a tool" value={query} onChange={e=>Q(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")nav.current?.querySelector("a")?.click()}}/>{!query&&<kbd>Ctrl K</kbd>}</label>
  <nav aria-label="Dashboard" ref={nav}>
- {!query.trim()&&<button type="button" className="toolMode" aria-expanded={more} onClick={()=>setMore(!more)}>{more?"Show essentials":"Show all tools"}<ChevronDown size={14}/></button>}
- {groups.map(([group,items])=>{
- const list=items.filter(([id,label])=>matches(id,label)&&(core.has(id)||more||query.trim()||page===id))
- return list.length?<section key={group}><h2>{group}</h2>{list.map(([id,label,Icon])=><a key={id} aria-current={id===page?"page":undefined} href={href(id)} onClick={()=>{M(false);Q("");if(id===page)window.scrollTo(0,0)}}><Icon size={17} strokeWidth={1.75}/>{label}</a>)}</section>:null
+ {!query.trim() && <label className="toolMode">
+   <input type="checkbox" checked={more} onChange={e=>setMore(e.target.checked)} />
+   Show all tools
+ </label>}
+ {groups.map(([group,items],index)=>{
+   const list=items.filter(([id,label])=>matches(id,label)&&(core.has(id)||more||query.trim()||page===id))
+   if(!list.length)return null
+   const collapsible=more && !query.trim()
+   const open=!collapsible || (expanded[group] ?? current.group===group)
+   const groupId=`desk-tools-${index}`
+   return <section key={group}>
+     <h2>{collapsible ? <button type="button" aria-expanded={open} aria-controls={groupId}
+       onClick={()=>setExpanded(old=>({...old,[group]:!open}))}>
+       {group}<ChevronDown size={14} aria-hidden="true"/>
+     </button> : group}</h2>
+     <div id={groupId} hidden={!open}>
+       {list.map(([id,label,Icon])=><a key={id} aria-current={id===page?"page":undefined}
+         href={href(id)} onClick={()=>{M(false);Q("");if(id===page)window.scrollTo(0,0)}}>
+         <Icon size={17} strokeWidth={1.75} aria-hidden="true"/>{label}
+       </a>)}
+     </div>
+   </section>
  })}
  {!entries.some(x=>matches(x.id,x.label))&&<p>No matching tools</p>}
  </nav>
@@ -69,7 +90,7 @@ export function Desk({name,city,owner,analytics,growth,tools,workspace,demo,agen
  </aside>
  <div className="deskBody">
  <header className="deskTop"><button type="button" aria-label="Toggle navigation" aria-controls="desk-navigation" onClick={()=>innerWidth<961?M(true):C(!compact)}><PanelLeft size={18}/></button><span>{current.group}</span><ChevronRight size={14}/><strong>{current.label}</strong>
- <a className="deskAction" href={agency?"/dashboard#new":"#new"} aria-haspopup="dialog"><Sparkles size={15}/>Create campaign</a></header>
+ <a className="deskAction ll-btn ll-btn-ghost" href={agency?"/dashboard#new":"#new"} aria-haspopup="dialog"><Plus size={16} aria-hidden="true"/>Create campaign</a></header>
  <main className="deskContent">{demo}
  {!["overview","history","trends"].includes(page)&&<h1 className="deskTitle">{current.label}</h1>}
  {show(["overview","history","trends"],analytics)}
