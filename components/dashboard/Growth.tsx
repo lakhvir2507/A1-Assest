@@ -9,18 +9,11 @@ import Publish from "./Publish";
 import Poster from "./Poster";
 import Planner from "./Planner";
 
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+import { opportunity as findOpportunity } from "@/lib/opportunity";
+import OfferCheck from "./OfferCheck";
 const CHANNELS = ["WhatsApp", "Instagram", "Google Business", "SMS", "In-store"];
 const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
-function weekdayIndex(iso: string) {
-  return new Date(`${iso}T00:00:00Z`).getUTCDay();
-}
-function addDays(iso: string, delta: number) {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + delta);
-  return d.toISOString().slice(0, 10);
-}
 function prettyDate(iso: string) {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });
 }
@@ -57,34 +50,9 @@ export default function Growth({
   // business.owner_id is the only stable identifier for this business.
   const storageKey = business.owner_id==="demo"?"lift-demo-draft":`ll-growth-draft-${business.owner_id}`;
 
-  const insight = useMemo(() => {
-    const closed = new Set((business.closed_weekdays ?? []).map((d) => d.toLowerCase()));
-    const buckets = new Map<number, { total: number; n: number }>();
-    for (const r of rows) {
-      const wd = weekdayIndex(r.day);
-      if (closed.has(WEEKDAYS[wd].toLowerCase())) continue;
-      const b = buckets.get(wd) ?? { total: 0, n: 0 };
-      b.total += r.revenue_paise;
-      b.n += 1;
-      buckets.set(wd, b);
-    }
-    const comparable = [...buckets.entries()].filter(([, b]) => b.n >= 2).map(([wd, b]) => ({ wd, avg: b.total / b.n }));
-    if (comparable.length < 2) return null;
-    const min = Math.min(...comparable.map((c) => c.avg));
-    const atMin = comparable.filter((c) => c.avg === min);
-    if (atMin.length !== 1) return null;
-    const max = Math.max(...comparable.map((c) => c.avg));
-    const atMax = comparable.filter((c) => c.avg === max);
-    if (atMax.length !== 1) return null;
-    const quiet = atMin[0], best = atMax[0];
-    // Next open occurrence of the quiet weekday (today or later).
-    let target = today;
-    for (let i = 0; i < 8; i++) {
-      const d = addDays(today, i);
-      if (weekdayIndex(d) === quiet.wd && !closed.has(WEEKDAYS[quiet.wd].toLowerCase())) { target = d; break; }
-    }
-    return { quietWeekday: WEEKDAYS[quiet.wd], bestWeekday: WEEKDAYS[best.wd], quietAvg: quiet.avg, bestAvg: best.avg, target };
-  }, [rows, business.closed_weekdays, today]);
+  const composer=useContext(Composer)
+  const insight = useMemo(() => unavailable ? null : findOpportunity(rows, today, composer.range, business.closed_weekdays ?? []),
+    [rows, today, composer.range, business.closed_weekdays, unavailable]);
 
   const featured = business.products?.find((p) => p.id === business.featured_product_id) ?? business.products?.[0] ?? null;
   const audienceDefault = business.audience?.trim() || "Local walk-in customers";
@@ -134,7 +102,7 @@ export default function Growth({
     setPosterKey((k) => k + 1);
   }
 
-  const composer=useContext(Composer)
+  const [item,setItem]=useState(featured?.name ?? "")
   const dialog=useRef<HTMLDialogElement>(null)
   const [previous,remember]=useState<Draft|null>(null)
   const requestId=useRef(0)
@@ -142,7 +110,13 @@ export default function Growth({
     const el=dialog.current
     if(!el)return
     if(composer.open){
-      el.querySelector("form")?.reset()
+      setItem(featured?.name ?? "")
+      const form = el.querySelector("form")
+      form?.reset()
+      if (form) {
+        const day = form.elements.namedItem("day") as HTMLInputElement
+        day.value = insight?.target || today
+      }
       if(!el.open)el.showModal()
     }else if(el.open)el.close()
   },[composer.open])
@@ -219,8 +193,8 @@ export default function Growth({
   const opportunity = unavailable
     ? `Campaign goal for ${business.business_name} — ${goalLine}. Log a few more days to unlock weekday timing advice.`
     : insight
-      ? `${insight.quietWeekday} averages ${inr.format(insight.quietAvg / 100)} versus ${inr.format(insight.bestAvg / 100)} on ${insight.bestWeekday}. A campaign landing ${prettyDate(insight.target)} could lift your slowest open day.`
-      : `Your goal is to ${goalLine}. Log sales twice for each of two weekdays to see which day is quieter.`;
+      ? `${insight.quietWeekday} averages ${inr.format(insight.quietAvg / 100)} versus ${inr.format(insight.otherAvg / 100)} on other comparable open days over ${composer.range} days. A campaign landing ${prettyDate(insight.target)} could lift your slowest open day.`
+      : composer.range === 7 ? "Choose 30 or 90 days in Overview to compare weekdays." : "No single quiet day stands out. Compare at least two open weekdays with two entries each.";
 
   const set = (k: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setDraft((d) => ({ ...d, [k]: e.target.value }));
@@ -259,17 +233,18 @@ export default function Growth({
       `}</style>
 
       <dialog className="newCampaign" ref={dialog} aria-labelledby="campaignTitle" onCancel={composer.close}>
-       <form onSubmit={start}>
+       <form key={String(composer.open)} onSubmit={start}>
         <button className="ncClose" type="button" aria-label="Close campaign dialog" onClick={composer.close}>×</button>
         <small>{business.business_name}</small>
         <h2 id="campaignTitle">Create campaign</h2>
         <p>Choose what to promote. You can edit the draft before saving or sharing.</p>
-        <label>Product or service<input autoFocus name="item" list="menuChoices" required pattern=".*\S.*" maxLength={90} defaultValue={featured?.name||""} placeholder="e.g. Iced coffee"/></label>
+        <label>Product or service<input autoFocus name="item" onChange={e=>setItem(e.target.value)} list="menuChoices" required pattern=".*\S.*" maxLength={90} defaultValue={featured?.name||""} placeholder="e.g. Iced coffee"/></label>
         <datalist id="menuChoices">{business.products?.map((p,i)=><option key={i} value={p.name}/>)}</datalist>
         <label>Offer or headline (optional)<input name="offer" maxLength={100} placeholder="e.g. 10% off Tuesday coffee"/></label>
         <div className="ncPair"><label>Channel<select name="channel" defaultValue={initialDraft().channel}>{CHANNELS.map(c=><option key={c}>{c}</option>)}</select></label>
         <label>Campaign date<input required type="date" name="day" min={today} defaultValue={insight?.target||today}/></label></div>
         {insight&&<small>Suggested day · {insight.quietWeekday} has your lowest average sales.</small>}
+        <OfferCheck key={item} product={business.products?.find(p=>p.name.toLowerCase()===item.trim().toLowerCase())} />
         <div className="ncButtons"><button type="button" onClick={composer.close}>Cancel</button><button type="submit">Continue to draft →</button></div>
        </form>
       </dialog>

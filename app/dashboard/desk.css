@@ -201,3 +201,11 @@ body:has(.newCampaign[open]){overflow:hidden}
 .desk .advancedVideo summary{cursor:pointer;color:#bdc7d2}
 .desk .advancedVideo textarea{font-size:14px}
 @media(max-width:470px){.ncPair{grid-template-columns:minmax(0,1fr)}.ncButtons button{padding:10px 11px;font-size:13px}.newCampaign form{gap:12px}}
+
+.newCampaign .offerCheck{min-width:0;border:1px solid #94efcd35;border-radius:14px;background:#83dbb708;padding:12px;overflow-wrap:anywhere}
+.offerCheck summary{font-weight:600;font-size:14px;cursor:pointer;color:#98f5cd}
+.offerCheck .offerInputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.newCampaign .offerCheck p{font-size:12px;line-height:1.5;margin-top:8px}
+.offerEstimate{padding:12px;background:#0a1716;border-radius:10px;color:#98f5cd;font-size:14px}
+.offerRisk{color:#ffd599}
+.newCampaign .offerCheck label{font-size:12px}

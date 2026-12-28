@@ -14,10 +14,11 @@ const groups:[string,Entry[]][]=[
 const entries=groups.flatMap(([group,items])=>items.map(([id,label,icon])=>({id,label,icon,group})))
 export const workTabs=["calendar","competitors","google","budget","customers","brand","team","instagram","clients"]
 const core=new Set(["overview","trends","history","create","library","results","posters","reels","calendar","profile"])
-export const Composer=createContext({open:false,close:()=>{}})
+export const Composer=createContext<{range:7|30|90,setRange:(days:7|30|90)=>void,open:boolean,close:()=>void}>({range:30,setRange:()=>{},open:false,close:()=>{}})
 export const PageContext=createContext("")
 export const usePage=()=>useContext(PageContext)
 export function Desk({name,city,owner,analytics,growth,tools,workspace,demo,agency=false}:{name:string;city:string;owner:string;analytics?:ReactNode;growth?:ReactNode;tools?:ReactNode;workspace:ReactNode;demo?:ReactNode;agency?:boolean}){
+ const [range,setRange]=useState<7|30|90>(30)
  const [creating,setCreating]=useState(false)
  const [more,setMore]=useState(false)
  const initial=agency?"calendar":"overview"
@@ -50,7 +51,7 @@ export function Desk({name,city,owner,analytics,growth,tools,workspace,demo,agen
  useEffect(()=>{if(!mobile)return;const old=document.body.style.overflow;document.body.style.overflow="hidden";return()=>{document.body.style.overflow=old}},[mobile])
  const show=(pages:string[],content:ReactNode)=>seen.some(p=>pages.includes(p))?<div hidden={!pages.includes(page)}>{content}</div>:null
  const matches=(id:string,label:string)=>!(demo&&["team","profile","instagram"].includes(id))&&(!query.trim()||(label+" "+id+" "+(({reels:"video voiceover wan",offers:"profit discount calculator",publish:"facebook whatsapp",reviews:"whatsapp",results:"pdf roi",create:"growth assistant weekly planner",customers:"follow ups reminders",posters:"image generator"} as Record<string,string>)[id]??"")).toLowerCase().includes(query.trim().toLowerCase()))
- return <Composer.Provider value={{open:creating&&page==="create",close:()=>setCreating(false)}}><PageContext.Provider value={page}><div className={"ll-shell desk"+(mobile?" expanded":"")+(compact?" compact":"")} data-view={page}>
+ return <Composer.Provider value={{range,setRange,open:creating&&page==="create",close:()=>setCreating(false)}}><PageContext.Provider value={page}><div className={"ll-shell desk"+(mobile?" expanded":"")+(compact?" compact":"")} data-view={page}>
  {mobile&&<button aria-label="Close navigation" className="shade" onClick={()=>M(false)}/>}
  <aside className="rail" id="desk-navigation">
  <div className="wordmark"><a href={href("overview")}><ArrowUpRight size={28} strokeWidth={2.6}/>LocalLift AI</a><button className="mobbtn" aria-label="Close menu" onClick={()=>M(false)}><X/></button></div>

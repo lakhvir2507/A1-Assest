@@ -1,6 +1,8 @@
 "use client";
 
-import {usePage} from "./Desk"
+import { opportunity } from "@/lib/opportunity"
+import {useContext} from "react"
+import {usePage,Composer} from "./Desk"
 import { useMemo, useState } from "react";
 import type { BusinessRow } from "@/lib/business/profile";
 import DayEditor from "@/components/dashboard/DayEditor";
@@ -15,8 +17,6 @@ export type Metric = {
 };
 
 type Range = 7 | 30 | 90;
-
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 const inr = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -35,10 +35,6 @@ function addDays(iso: string, delta: number) {
   const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + delta);
   return d.toISOString().slice(0, 10);
-}
-
-function weekdayIndex(iso: string) {
-  return new Date(`${iso}T00:00:00Z`).getUTCDay();
 }
 
 function shortDate(iso: string) {
@@ -61,7 +57,7 @@ export default function Analytics({
   unavailable: boolean;
 }) {
   const view=usePage()
-  const [range, setRange] = useState<Range>(30);
+  const {range,setRange} = useContext(Composer);
   const [metric, setMetric] = useState<"revenue" | "orders">("revenue");
   const [editing, setEditing] = useState<Metric | null | undefined>(undefined); // undefined = closed
   const [hover, setHover] = useState<number | null>(null);
@@ -108,29 +104,10 @@ export default function Analytics({
       if (!best || r.revenue_paise > best.revenue_paise) best = r;
     }
 
-    // Weekday revenue averages, excluding scheduled closed weekdays.
-    const closed = new Set((business.closed_weekdays ?? []).map((d) => d.toLowerCase()));
-    const buckets = new Map<number, { total: number; n: number }>();
-    for (const r of rangedRows) {
-      const wd = weekdayIndex(r.day);
-      if (closed.has(WEEKDAYS[wd].toLowerCase())) continue;
-      const b = buckets.get(wd) ?? { total: 0, n: 0 };
-      b.total += r.revenue_paise;
-      b.n += 1;
-      buckets.set(wd, b);
-    }
-    const comparable = [...buckets.entries()].filter(([, b]) => b.n >= 2);
-    // Quietest weekday: unique minimum only (no ties).
-    let slowest: { wd: number; avg: number } | null = null;
-    if (comparable.length >= 2) {
-      const avgs = comparable.map(([wd, b]) => ({ wd, avg: b.total / b.n }));
-      const min = Math.min(...avgs.map((a) => a.avg));
-      const atMin = avgs.filter((a) => a.avg === min);
-      if (atMin.length === 1) slowest = atMin[0];
-    }
-
+    const slowest = unavailable ? null : opportunity(rangedRows, today, range, business.closed_weekdays ?? []);
     return { best, slowest };
-  }, [rangedRows, business.closed_weekdays]);
+  }, [rangedRows, business.closed_weekdays, today, range, unavailable]);
+  const tip = insights.slowest;
 
   const chart = useMemo(() => {
     const values = days.map((d) => {
@@ -186,10 +163,17 @@ export default function Analytics({
 
       <div className="ll-hero-banner">
         <div className="ll-hero-copy">
+          {tip ? <>
+            <div className="hero-tiny"><i/>Sales opportunity · {range} days</div>
+            <p className="ll-hero-kicker">{tip.quietWeekday} sales are {tip.gap < 1 ? "under 1" : tip.gap > 99 && tip.gap < 100 ? "over 99" : Math.round(tip.gap)}% lower</p>
+            <p className="ll-hero-goal">You averaged {inr2.format(tip.quietAvg / 100)} across {tip.count} {tip.quietWeekday}s and {inr2.format(tip.otherAvg / 100)} on other open days. Only weekdays logged twice or more count.</p>
+            <a href="#new" className="studioLaunch">Plan a {tip.quietWeekday} offer <span aria-hidden="true">↗</span></a>
+          </> : <>
           <div className="hero-tiny"><i/>Business overview</div>
           <p className="ll-hero-kicker">Welcome back, {business.business_name}</p>
           <p className="ll-hero-goal">{business.goal?"Your goal is to "+business.goal.replace(/[.]+$/,"")+".":"Track sales and plan your next local campaign."}</p>
           <a href="#create" className="studioLaunch">Open growth assistant <span aria-hidden="true">↗</span></a>
+          </>}
         </div>
         <div className="ll-hero-art" aria-hidden="true" />
       </div>
@@ -392,12 +376,12 @@ export default function Analytics({
             <li className="ll-insight">
               <span className="ll-insight-label">Quietest weekday</span>
               <span className="ll-insight-value">
-                {insights.slowest ? WEEKDAYS[insights.slowest.wd] : "—"}
+                {insights.slowest ? insights.slowest.quietWeekday : "—"}
               </span>
               <p className="ll-insight-note">
                 {insights.slowest
-                  ? `${WEEKDAYS[insights.slowest.wd]} averages the lowest revenue among your open weekdays. Consider a targeted offer that day.`
-                  : "Need at least two open weekdays with two or more logged days each, and a single clear lowest day, to compare fairly."}
+                  ? `${insights.slowest.quietWeekday} averages the lowest revenue among your open weekdays. Consider a targeted offer that day.`
+                  : range === 7 ? "Switch to 30 or 90 days to compare repeated weekdays." : "Need at least two open weekdays with two or more logged days each, and a single clear lowest day, to compare fairly."}
               </p>
             </li>
             <li className="ll-insight">
