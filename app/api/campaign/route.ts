@@ -1,3 +1,4 @@
+import { copyLanguages, isLanguage, keepsOffer } from "@/lib/copyLanguages";
 import { fallbackCampaign } from "@/lib/textFallback";
 import { NextResponse, type NextRequest } from "next/server";
 import { getVerifiedUser } from "@/lib/supabase/server";
@@ -100,7 +101,15 @@ function extractText(result: Record<string, unknown> | null): string {
 }
 
 export async function POST(request: NextRequest) {
-  const demo = request.headers.get("x-lift-demo")==="1" ? await (await import("@/lib/demo/quota")).visitor(request,"campaign") : null
+  // Read once and select the quota from the same payload that drives generation.
+  const body: unknown = await request.json().catch(() => null);
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+  const b = body as Record<string, unknown>;
+  const demo = request.headers.get("x-lift-demo")==="1"
+    ? await (await import("@/lib/demo/quota")).visitor(request,b.kind==="image" ? "image" : "campaign")
+    : null;
   if(demo instanceof Response)return demo
   const user = demo ?? await getVerifiedUser();
   if (!user) {
@@ -115,17 +124,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Complete your business profile first." }, { status: 403 });
   }
 
-  if (!process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN) {
+  const cloudflare = process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN;
+  if (!cloudflare && !process.env.GEMINI_API_KEY && !process.env.GROQ_API_KEY && !process.env.MISTRAL_API_KEY) {
     return NextResponse.json({ error: "AI features are not configured." }, { status: 503 });
   }
-
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
-  }
-  const b = (body ?? {}) as Record<string, unknown>;
 
   // ---- Image generation ----
   if (b.kind === "image") {
@@ -150,7 +152,26 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ image });
   }
 
+  if (b.kind === "health") {
+    const x = b.summary as Record<string, unknown> | null;
+    const number = (v:unknown) => typeof v==="number" && Number.isFinite(v);
+    if (!x || ![x.score,x.change,x.stable,x.count].every(number) ||
+        !(x.acquisition===null || number(x.acquisition))) {
+      return NextResponse.json({error:"Invalid summary."},{status:400});
+    }
+    const result=await fallbackCampaign(
+      "Return JSON with recommendation, headline and caption as strings. In recommendation write two short sentences explaining these calculated indicators and one low-risk marketing experiment to measure. Use only the supplied values. Do not infer causes or profit. Compare the last 14 completed days with the previous 14. Consistency is the percentage of days retaining at least 90% of prior sales. Headline and caption should summarize the experiment.",
+      JSON.stringify({scoreOutOf100:x.score,revenueChangePercent:x.change,consistencyPercent:x.stable,newCustomerChangePercent:x.acquisition,matchedDays:x.count})
+    );
+    const recommendation=str(extractJson(result?.response ?? "")?.recommendation,600);
+    return recommendation ? NextResponse.json({recommendation}) : NextResponse.json({error:"Advice unavailable."},{status:503});
+  }
+
   // ---- Marketing recommendation ----
+  if (b.language!==undefined && !isLanguage(b.language)) {
+    return NextResponse.json({error:"Choose a supported language."},{status:400});
+  }
+  const language = isLanguage(b.language) ? b.language : null;
   const product = str(b.product, 120);
   const channel = str(b.channel, 40);
   const date = str(b.date, 10);
@@ -167,11 +188,12 @@ export async function POST(request: NextRequest) {
     "Business: " + business.business_name + (business.city ? " in " + business.city : "") + ".",
     business.goal ? "Goal: " + business.goal + "." : "",
     business.tone ? "Tone: " + business.tone + "." : "",
-    business.language ? "Language: " + business.language + "." : "",
-    "Use ONLY facts present in the draft. Never invent discounts, offers, prices, dates, or claims.",
+    language ? `Write the customer-facing headline, caption and CTA in ${language} using ${copyLanguages[language].script} script even if the draft is in another language. Keep proper names, prices and discount amounts intact. Explain the tactic in English.` : business.language ? "Language: " + business.language + "." : "",
+    "Use ONLY facts present in the draft. Never invent discounts, offers, prices, dates, claims or free items, even in the recommendation. Retain every percentage and rupee amount in the headline or caption as written using digits, % and ₹.",
+    language ? "Return a strict JSON object with four string fields: recommendation, headline, caption, cta. Use a short CTA under 80 characters." :
     'Return strict JSON with exactly these keys: {"recommendation": string, "headline": string, "caption": string}.',
     "recommendation: one concrete tactic for reaching the target audience on the target day, plus how to measure it. Max 60 words.",
-    "headline: max 90 chars. caption: max 500 chars, matching the draft's language.",
+    "headline: max 90 chars. caption: max 500 chars.",
   ]
     .filter(Boolean)
     .join(" ");
@@ -184,9 +206,20 @@ export async function POST(request: NextRequest) {
     "Call to action: " + (cta || "(none given)"),
     "Current headline: " + headline,
     "Current caption: " + caption,
+    language ? `Rewrite each of headline, caption and cta in ${language}. Each must contain ${copyLanguages[language].script} words, including short headlines and calls to action.` : "",
   ].join("\n");
 
-  const result = (await fallbackCampaign(system, userPrompt)) ?? await runModel(TEXT_MODEL, {
+  const original = [headline,caption,cta].join(" ");
+  // Give the next provider a chance if the first returns valid JSON in the
+  // wrong script or changes the merchant's offer.
+  const accept = language ? (value:unknown) => {
+    if (!value || typeof value !== "object") return false;
+    const fields = value as Record<string,unknown>;
+    const copy = [str(fields.headline,160),str(fields.caption,600),str(fields.cta,80)];
+    return !!str(fields.recommendation,600) && copy.every(v=>copyLanguages[language].letters.test(v))
+      && keepsOffer(original,copy.join(" "));
+  } : undefined;
+  const result = (await fallbackCampaign(system, userPrompt, !!language, accept)) ?? await runModel(TEXT_MODEL, {
     messages: [
       { role: "system", content: system },
       { role: "user", content: userPrompt },
@@ -211,5 +244,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "AI response was incomplete." }, { status: 502 });
   }
 
+  if (language) {
+    const translatedCta = str(parsed.cta,80);
+    const {letters}=copyLanguages[language];
+    if (![outHeadline,outCaption,translatedCta].every(value=>letters.test(value))) {
+      return NextResponse.json({error:"Check output language and try again."},{status:422});
+    }
+    const copy = [outHeadline,outCaption,translatedCta].join(" ");
+    if (!keepsOffer(original,copy)) return NextResponse.json({error:"Offer terms changed."},{status:422});
+    const advice = keepsOffer(original,copy+" "+recommendation) ? recommendation
+      : "Use a unique campaign code to count redemptions. Compare sales with the previous week before repeating the offer.";
+    return NextResponse.json({recommendation:advice, headline:outHeadline, caption:outCaption,cta:translatedCta,language});
+  }
   return NextResponse.json({ recommendation, headline: outHeadline, caption: outCaption });
 }

@@ -271,3 +271,22 @@ body:has(.newCampaign[open]){overflow:hidden}
 .offerEstimate{padding:12px;background:#0a1716;border-radius:10px;color:#98f5cd;font-size:14px}
 .offerRisk{color:#ffd599}
 .newCampaign .offerCheck label{font-size:12px}
+
+/* Sales insights and campaign decision aids */
+.desk .growthCard{min-width:0;border:1px solid var(--line);background:linear-gradient(125deg,#14161a,#101114);border-radius:16px;padding:16px 20px;margin:14px 0;overflow-wrap:anywhere;font-size:13px}
+.desk .growthCard h3,.desk .growthCard summary{margin:0;font-size:16px;letter-spacing:-.03em;font-weight:620;color:#eef1f4}
+.desk .growthCard summary{cursor:pointer}
+.desk .growthCard p,.desk .growthCard span{color:#b5bac5;margin:6px 0 0;line-height:1.55}
+.desk .growthCard a,.desk .growthCard strong{color:var(--mint)}
+.growthGrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));margin-block:12px}
+.growthGrid>div{padding:10px 14px;background:#ffffff05;border-radius:10px}
+.growthGrid strong{display:block;font-size:18px;font-weight:620;font-variant-numeric:tabular-nums}
+
+.growthCard label.ll-btn{display:flex;flex-wrap:wrap;margin:12px 0;width:fit-content;max-width:100%}
+.growthCard input[type=file]{min-width:0;max-width:100%;font-size:12px}
+.growthCard input[type=file]::file-selector-button{display:none}
+.growthCard input[type=file]:focus-visible{outline:2px solid var(--mint)}
+.growthCard .ll-history{margin-bottom:12px}
+
+.desk .growthCard details{margin-block:12px}
+.desk .growthCard details summary{font-size:13px;color:var(--mint)}

@@ -1,4 +1,5 @@
 "use client";
+import {copyLanguages,isLanguage,type CopyLanguage} from "@/lib/copyLanguages";
 import {aiFetch,inDemo} from "@/lib/demo/client";
 
 import {usePage,Composer} from "./Desk"
@@ -9,7 +10,7 @@ import Publish from "./Publish";
 import Poster from "./Poster";
 import Planner from "./Planner";
 
-import { opportunity as findOpportunity } from "@/lib/opportunity";
+import { checkOffer, opportunity as findOpportunity } from "@/lib/opportunity";
 import OfferCheck from "./OfferCheck";
 const CHANNELS = ["WhatsApp", "Instagram", "Google Business", "SMS", "In-store"];
 const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
@@ -19,6 +20,7 @@ function prettyDate(iso: string) {
 }
 
 type Draft = {
+  language?: CopyLanguage;
   product: string;
   channel: string;
   headline: string;
@@ -72,12 +74,19 @@ export default function Growth({
   });
 
   const [draft, setDraft] = useState<Draft>(initialDraft);
+  const preferred=isLanguage(business.language) ? business.language : "English";
+  const [language,chooseLanguage]=useState<CopyLanguage>(preferred);
+  const written=isLanguage(draft.language) ? copyLanguages[draft.language].lang : undefined;
 
   // Load saved draft once per business (keyed by owner_id).
   useEffect(() => {
     try {
       const raw = (business.owner_id==="demo"?sessionStorage:localStorage).getItem(storageKey);
-      if (raw) setDraft({ ...initialDraft(), ...(JSON.parse(raw) as Partial<Draft>) });
+      if(raw){
+        const stored=JSON.parse(raw) as Partial<Draft>;
+        setDraft({...initialDraft(),...stored});
+        if(isLanguage(stored.language))chooseLanguage(stored.language);
+      }
     } catch { /* ignore corrupt drafts */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [business.owner_id]);
@@ -96,6 +105,7 @@ export default function Growth({
     requestId.current++
     setAiBusy(false)
     setDraft({ ...d });
+    chooseLanguage(isLanguage(d.language)?d.language:preferred);
     setRecommendation(null);
     setAiNote(null);
     setCopied(false);
@@ -142,6 +152,7 @@ export default function Growth({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          language,
           product: draft.product,
           channel: draft.channel,
           date: draft.date,
@@ -152,6 +163,10 @@ export default function Growth({
         }),
       });
       if(turn!==requestId.current)return
+      if (res.status === 422) {
+        setAiNote("The response did not match the language or offer terms. Try again. Your draft is unchanged.");
+        return;
+      }
       if (res.status === 429) {
         setAiNote("Too many AI requests — try again in a minute. Your draft is unchanged.");
         return;
@@ -160,18 +175,20 @@ export default function Growth({
         setAiNote("AI recommendation is unavailable right now — your draft is unchanged.");
         return;
       }
-      const data = (await res.json()) as { headline?: unknown; caption?: unknown; recommendation?: unknown };
+      const data = (await res.json()) as { cta?:unknown; language?:unknown; headline?: unknown; caption?: unknown; recommendation?: unknown };
       if(turn!==requestId.current)return
       const headline = typeof data.headline === "string" ? data.headline.trim() : "";
       const caption = typeof data.caption === "string" ? data.caption.trim() : "";
       const rec = typeof data.recommendation === "string" ? data.recommendation.trim() : "";
-      if (!headline || !caption || !rec) {
+      const cta=typeof data.cta==="string" ? data.cta.trim() : "";
+      if (!headline || !caption || !rec || !cta || data.language!==language) {
         setAiNote("AI response was incomplete — your draft is unchanged.");
         return;
       }
-      setDraft((d) => ({ ...d, headline, caption }));
+      remember(draft);
+      setDraft((d) => ({ ...d, headline, caption, cta, language }));
       setRecommendation(rec);
-      setAiNote("Draft updated with the AI recommendation.");
+      setAiNote("Draft updated in "+language+". Review details before sharing.");
     } catch {
       if(turn!==requestId.current)return
       setAiNote("AI request failed — your draft is unchanged.");
@@ -196,8 +213,24 @@ export default function Growth({
       ? `${insight.quietWeekday} averages ${inr.format(insight.quietAvg / 100)} versus ${inr.format(insight.otherAvg / 100)} on other comparable open days over ${composer.range} days. A campaign landing ${prettyDate(insight.target)} could lift your slowest open day.`
       : composer.range === 7 ? "Choose 30 or 90 days in Overview to compare weekdays." : "No single quiet day stands out. Compare at least two open weekdays with two entries each.";
 
+  const product = business.products?.find(p=>p.name.toLowerCase()===(draft.product??"").trim().toLowerCase());
+  const discounts = Array.from(new Set(Array.from((draft.headline??"").concat(" ",draft.caption??"")
+    .matchAll(/(\d+(?:\.\d+)?)\s*%\s*(?:off|discount|(?:की )?छूट|ਆਫ਼?|ਦੀ ਛੋਟ|ਛੋਟ|सूट|છૂટ|ছাড়|தள்ளுபடி)/gi),m=>Number(m[1]))));
+  const margin = product && product.unitCostPaise != null && discounts.length===1
+    ? checkOffer(product.pricePaise,product.unitCostPaise,discounts[0],0,0) : null;
+  const targetingQuietDay = insight && draft.date &&
+    new Date(draft.date).getUTCDay()===new Date(insight.target).getUTCDay();
+  const closedDay = draft.date && business.closed_weekdays?.includes(
+    new Date(draft.date).toLocaleDateString("en-US",{weekday:"long",timeZone:"UTC"}));
   const set = (k: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
-    setDraft((d) => ({ ...d, [k]: e.target.value }));
+    {
+      requestId.current++;
+      setAiBusy(false);
+      setRecommendation(null);
+      setAiNote(null);
+      const value = e.target.value;
+      setDraft(d => ({ ...d, [k]: value }));
+    };
 
   return (
     <section className="gr-root gr-open">
@@ -302,17 +335,40 @@ export default function Growth({
             </div>
             <div className="gr-field">
               <label htmlFor="gr-headline">Headline</label>
-              <input id="gr-headline" value={draft.headline} onChange={set("headline")} />
+              <input id="gr-headline" lang={written} value={draft.headline} onChange={set("headline")} />
             </div>
             <div className="gr-field">
               <label htmlFor="gr-cta">Call to action</label>
-              <input id="gr-cta" value={draft.cta} onChange={set("cta")} />
+              <input id="gr-cta" lang={written} value={draft.cta} onChange={set("cta")} />
             </div>
             <div className="gr-field caption-field">
               <label htmlFor="gr-caption">Caption</label>
-              <textarea id="gr-caption" value={draft.caption} onChange={set("caption")} />
+              <textarea id="gr-caption" lang={written} value={draft.caption} onChange={set("caption")} />
               {business.owner_id==="demo"?<p>Preview only. Copy the caption below or export a poster. Publishing is off in the demo.</p>:<Publish caption={draft.caption} change={caption=>setDraft(d=>({...d,caption}))}/>}
             </div>
+            {page==="create" && <details className="growthCard rationale">
+              <summary>Why this campaign?</summary>
+              <p><strong>Product · </strong>{draft.product || "Choose a product"}. {product && product.id===featured?.id
+                ? "This is your featured or default menu item. Daily totals cannot tell us which product sells best."
+                : product ? "Selected from your menu." : "Check availability and pricing before posting."}</p>
+              <p><strong>Timing · </strong>{closedDay ? "Your business is normally closed on this day. Pick another date or confirm special hours."
+                : targetingQuietDay && insight ? `${insight.count} logged ${insight.quietWeekday}s averaged ${Math.round(insight.gap)}% less revenue than comparable open days. Test this date against last week.`
+                : insight ? `Your draft uses a different day. ${insight.quietWeekday} is the quietest weekday in the selected range.` : opportunity}</p>
+              <p><strong>Audience · </strong>{draft.audience || "Choose an audience"} via {draft.channel}. {draft.audience===audienceDefault && business.audience
+                ? "This audience comes from your profile." : "This is a draft targeting choice."} Verify it with a unique redemption code.</p>
+              <p><strong>Offer risk · </strong>{margin ? `${discounts[0]}% off leaves ₹${(margin.margin/100).toFixed(2)} per item before ad spend. ${margin.margin<=0?"No positive margin. Reduce the discount before publishing.":"Check how many extra sales cover ad spend and discounts on regular orders."}`
+                : discounts.length ? "Check the unit cost and use a single whole-number discount to estimate margin."
+                : "No single percentage-off offer detected. Verify costs for bundles or special prices."}</p>
+              <a href="#offers">Compare two offers →</a>
+            </details>}
+            {aiEnabled && page==="create" && <div className="gr-field">
+              <label htmlFor="gr-language">AI copy language</label>
+              <select id="gr-language" value={language} disabled={aiBusy}
+                onChange={e=>{if(isLanguage(e.target.value))chooseLanguage(e.target.value);setAiNote(null);}}>
+                {Object.keys(copyLanguages).map(name=><option key={name}>{name}</option>)}
+              </select>
+              <small>Get AI recommendation updates the headline, caption and call to action. Save each language as a separate campaign.</small>
+            </div>}
             {recommendation && (
               <div className="gr-rec" role="status">
                 <span className="gr-rec-label">AI recommendation</span>

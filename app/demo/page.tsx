@@ -4,6 +4,7 @@ import Analytics,{type Metric} from "@/components/dashboard/Analytics"
 import Growth from "@/components/dashboard/Growth"
 import {OwnerBrand} from "@/components/dashboard/BrandKit"
 import Toolkit from "@/components/dashboard/Toolkit"
+import Tour from "./Tour"
 import {Desk} from "@/components/dashboard/Desk"
 import Workspace from "../workspace/Workspace"
 import {demoBusiness as b,demoToday} from "@/lib/demo/sample"
@@ -48,13 +49,13 @@ export default function Demo(){
  const today=demoToday(),name=b.business_name!,city=b.city!
  const banner=<div className="demoBar">
  <div><b>Interactive demo</b><span>Sample data · This tab only · 24 hours</span></div>
- <div className="demoLinks"><button onClick={()=>{if(confirm("Clear demo edits and restore the sample café? AI limits stay unchanged."))exit(true)}}>Reset</button><button onClick={()=>exit()}>Exit demo</button></div>
+ <div className="demoLinks"><Tour/><button onClick={()=>{if(confirm("Clear demo edits and restore the sample café? AI limits stay unchanged."))exit(true)}}>Reset</button><button onClick={()=>exit()}>Exit demo</button></div>
  <details><summary>{left.offline?"Sample AI mode":"AI requests left · "+left.image+" images · "+left.campaign+" text · "+left.research+" research · "+left.voice+" voice"}</summary>
  <p>Try logging today’s sales, then create a Tuesday campaign. Edits stay in this tab. Don’t enter private data. Live AI requests send inputs to providers and count even if unsuccessful. Campaign suggestions, packs and weekly plans share the text allowance. Local exports are unlimited. No messages or posts are sent.</p></details>
  {note&&<div role="status">{note} <button onClick={()=>show("")}>Dismiss</button></div>}</div>
  return <OwnerBrand owner="demo"><Desk demo={banner} owner="Guest" name={name} city={city}
  analytics={<Analytics business={b} rows={rows} today={today} unavailable={false}/>}
  growth={<Growth business={b} rows={rows} today={today} unavailable={false} aiEnabled/>}
- tools={<Toolkit owner="demo" name={name} city={city} products={b.products} today={today}/>}
+ tools={<Toolkit rows={rows} owner="demo" name={name} city={city} products={b.products} today={today}/>}
  workspace={<Workspace owner="demo" name={name} city={city} item="Coffee"/>}/></OwnerBrand>
 }

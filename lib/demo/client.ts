@@ -19,6 +19,12 @@ export function resetDemo(){
  sessionStorage.removeItem("ll-campaigns-demo")
  for(const k of Object.keys(sessionStorage))if(k===key||k.startsWith("lift-demo-"))sessionStorage.removeItem(k)
 }
+export function importDemoRows(rows:Metric[]){
+ const state=read()
+ if(rows.some(r=>state.rows.some(saved=>saved.day===r.day)))throw Error("Date already saved")
+ write({...state,rows:[...state.rows,...rows].sort((a,b)=>b.day.localeCompare(a.day))})
+ window.dispatchEvent(new Event("demo-day"))
+}
 export function demoRows(){return read().rows}
 export async function saveSampleDay(input:{day:string;orders:string;revenue:string;newCustomers:string;spend:string;revision:number}){
  const state=read()
@@ -80,6 +86,7 @@ export async function aiFetch(url:string,init:RequestInit){
  window.dispatchEvent(new Event("demo-quota"))
  if(result.ok||result.status===422)return result
  const body=JSON.parse(String(init.body||"{}"))
+ if(body.kind==="health" || (url==="/api/campaign" && body.language))return result
  const reason=result.status===429?"Demo limit reached.":"Live AI unavailable."
  const notice=reason+" Sample mode is available."
  window.dispatchEvent(new CustomEvent("demo-message",{detail:notice}))

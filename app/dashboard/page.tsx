@@ -99,7 +99,7 @@ export default async function DashboardPage() {
    <Desk owner={ownerName} city={city} name={row.business_name||"My business"}
     growth={<Growth business={row} rows={rows} today={today} unavailable={unavailable} aiEnabled={Boolean(process.env.CLOUDFLARE_ACCOUNT_ID?.trim()&&process.env.CLOUDFLARE_API_TOKEN?.trim())}/>}
     analytics={<Analytics business={row} rows={rows} today={today} unavailable={unavailable}/>}
-    tools={<Toolkit owner={user.id} name={row.business_name||"Your business"} city={city} products={row.products??[]} today={today}/>}
+    tools={<Toolkit rows={rows} owner={user.id} name={row.business_name||"Your business"} city={city} products={row.products??[]} today={today}/>}
     workspace={<Agency user={user} business={row}/>}
     />
   </OwnerBrand>

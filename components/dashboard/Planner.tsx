@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import Research from "./Research";
 
 export type Draft = {
+  language?: import("@/lib/copyLanguages").CopyLanguage;
   product: string;
   channel: string;
   date: string;
@@ -140,7 +141,7 @@ export default function Planner({
   async function saveCampaign(input: Draft, status: string): Promise<boolean> {
     // A new campaign must never inherit sales, redemptions or tracking IDs.
     const { product, channel, date, headline, caption, cta, audience } = input;
-    const d = { product, channel, date, headline, caption, cta, audience };
+    const d = { product, channel, date, headline, caption, cta, audience, ...(input.language ? {language:input.language} : {}) };
     try {
       const supabase = (owner==="demo"?sampleClient():createClient());
       const { data, error } = await supabase

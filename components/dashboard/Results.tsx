@@ -3,6 +3,8 @@ import {sampleClient} from "@/lib/demo/client";
 
 import {usePage} from "./Desk"
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type {Metric} from "./Analytics";
+import Comparison from "./Comparison";
 import Report from "./Report";
 import Offers, {type Trial} from "./Offers";
 import { createClient } from "@/lib/supabase/client";
@@ -68,7 +70,7 @@ function packLines(pack: Record<string, unknown>): string[] {
   return lines;
 }
 
-export default function Results({ owner,name }: { owner: string;name:string }) {
+export default function Results({ owner,name,rows }: { owner: string;name:string;rows:Metric[] }) {
   const [report,showReport]=useState(false);
   const view=usePage();
   const open=view==="results"||view==="offers";
@@ -301,6 +303,7 @@ export default function Results({ owner,name }: { owner: string;name:string }) {
 
             {selected && (
               <>
+                {view==="results" && <Comparison date={selected.draft.date} rows={rows} />}
                 <button type="button" className="rs2-btn rs2-btn-primary reportLink" disabled={saving||loading} onClick={()=>showReport(true)}>Preview PDF report</button>
                 {report&&<Report name={name} headline={String(selected.draft.headline||"Campaign")} code={trackingCode} stats={form} trial={selected.draft.trial} lines={savedPack?packLines(savedPack):[selected.draft.caption,selected.draft.cta].filter((x):x is string=>typeof x==="string"&&!!x)} close={()=>showReport(false)} advice={nextStep(form)}/>}
                 <div className="trialView"><Offers key={selected.id+String(loading)} id={selected.id} saved={selected.draft.trial} busy={saving||loading} save={saveTrial} apply={v=>{setForm(f=>({...f,...v}));location.hash="results"}}/></div>

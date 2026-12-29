@@ -9,3 +9,10 @@
 .demoBar [role=status]{color:#ffd799}
 .demoBar p{line-height:1.55;margin-bottom:0}
 @media(max-width:630px){.demoBar{font-size:12px;padding:12px}.demoBar span{display:block}}
+
+.demoLinks{flex-wrap:wrap}
+.demoTour{position:fixed;right:16px;bottom:16px;width:min(380px,calc(100vw - 32px));max-height:46dvh;overflow:auto;background:#111920;border:1px solid #99efd355;padding:16px;border-radius:16px;box-shadow:0 8px 36px #0009;z-index:22}
+.demoTour .demoLinks{margin-top:12px}
+.demoTour button.nextStep{background:var(--mint);color:#0a211b;margin-left:auto}
+.desk .tourFocus{outline:2px solid var(--mint);outline-offset:4px;border-radius:10px}
+.desk:has(.demoTour) .deskContent{padding-bottom:48dvh}

@@ -1,5 +1,6 @@
 "use server";
 
+import { parseSales } from "@/lib/salesCsv";
 import { revalidatePath } from "next/cache";
 import { createClient, getVerifiedUser } from "@/lib/supabase/server";
 import { getBusinessRow } from "@/lib/business/service";
@@ -215,4 +216,16 @@ export async function saveDay(input: {
 
   revalidatePath("/dashboard");
   return { ok: true };
+}
+
+export async function importSales(csv:string) {
+  const user = await getVerifiedUser();
+  if (!user || !(await getBusinessRow())?.onboarding_completed) throw Error("Sign in to your business first.");
+  const rows = parseSales(csv,todayIndia());
+  const db = await createClient();
+  // One atomic insert. The owner/date primary key also protects against concurrent imports.
+  const {error} = await db.from("daily_metrics").insert(rows.map(row=>({...row,owner_id:user.id})));
+  if (error) return error.code==="23505" ? "A date is already logged. Refresh and check the file." : "Import failed. Check the file and try again.";
+  revalidatePath("/dashboard");
+  return null;
 }

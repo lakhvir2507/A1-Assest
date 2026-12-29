@@ -24,10 +24,6 @@ export async function demoStatus(){
 export async function visitor(req:Request,kind:Feature){
  const id=(await cookies()).get(name)?.value
  if(!id||!valid(id)||req.headers.get("x-lift-demo")!=="1")return Response.json({error:"Open Try demo first."},{status:401})
- if(kind==="campaign"){
-  const body=await req.clone().json().catch(()=>null)
-  if(body?.kind==="image")kind="image"
- }
  const counts=await quota(id,kind).catch(()=>null)
  if(!counts?.allowed)return Response.json({error:"Demo allowance unavailable.",counts},{status:counts?429:503})
  return {id:"demo-"+id,business:demoBusiness}

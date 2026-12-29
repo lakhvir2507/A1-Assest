@@ -5,6 +5,8 @@ import { Plus } from "lucide-react";
 import {usePage,Composer} from "./Desk"
 import { useMemo, useState, useContext } from "react";
 import type { BusinessRow } from "@/lib/business/profile";
+import Health from "./Health";
+import SalesImport from "./SalesImport";
 import DayEditor from "@/components/dashboard/DayEditor";
 
 export type Metric = {
@@ -428,13 +430,16 @@ export default function Analytics({
         </div>
       </div>
 
+      {view==="overview" && !unavailable && <Health rows={rows} today={today} closed={business.closed_weekdays ?? []} />}
       <section className="ll-panel" id="log-list" aria-label="Log history">
         <div className="ll-panel-head">
           <h2 className="ll-panel-title">Log history</h2>
+          {view==="overview" && canWrite && rows.length<=7 && <a className="ll-view-all" href="#history">Daily log & CSV import →</a>}
           {recent.length < rows.length
             ? <a className="ll-view-all" href="#history">View all {rows.length} days →</a>
             : <span className="ll-range-note">Last 90 days · {rows.length} {rows.length === 1 ? "day" : "days"} logged</span>}
         </div>
+        {view==="history" && canWrite && <SalesImport demo={business.owner_id==="demo"} today={today} rows={rows} />}
         {rows.length === 0 ? (
           <p className="ll-empty-body">
             Nothing logged yet. Use the Log day button above to record revenue, orders, first-time

@@ -13,6 +13,7 @@ const GEMINI_TEXT_URL = "https://generativelanguage.googleapis.com/v1beta/models
 const GROQ_MODEL = "openai/gpt-oss-120b";
 const MISTRAL_MODEL = "mistral-small-latest";
 
+type AcceptOutput = (value: unknown) => boolean;
 type JsonRecord = Record<string, unknown>;
 type GeminiShaped = { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
 
@@ -102,7 +103,7 @@ function schemaLine(schema: unknown, wrapArray: boolean): string {
 }
 
 async function chatProvider(url: string, key: string, model: string, system: string, user: string,
-  extra: JsonRecord, signal: AbortSignal | undefined, schema: unknown, wrapArray: boolean): Promise<Response | null> {
+  extra: JsonRecord, signal: AbortSignal | undefined, schema: unknown, wrapArray: boolean, accept?: AcceptOutput): Promise<Response | null> {
   const t = withTimeout(signal);
   try {
     const res = await fetch(url, {
@@ -126,12 +127,12 @@ async function chatProvider(url: string, key: string, model: string, system: str
     if (wrapArray && parsed && typeof parsed === "object" && !Array.isArray(parsed) && "items" in (parsed as JsonRecord)) {
       parsed = (parsed as JsonRecord).items; // unwrap the {"items":[...]} wrapper
     }
-    if (parsed === null || !matches(parsed, schema)) return null;
+    if (parsed === null || !matches(parsed, schema) || (accept && !accept(parsed))) return null;
     return shaped(JSON.stringify(parsed));
   } catch { return null; } finally { t.clear(); }
 }
 
-async function geminiOriginal(url: string, key: string, init?: RequestInit, signal?: AbortSignal): Promise<Response | null> {
+async function geminiOriginal(url: string, key: string, init?: RequestInit, signal?: AbortSignal, accept?: AcceptOutput): Promise<Response | null> {
   const t = withTimeout(signal);
   try {
     const res = await fetch(url, {
@@ -147,13 +148,13 @@ async function geminiOriginal(url: string, key: string, init?: RequestInit, sign
 try {
   const parsed = JSON.parse(text) as unknown;
   const { schema } = parseBody(init);
-  if (!matches(parsed, schema)) return null;
+  if (!matches(parsed, schema) || (accept && !accept(parsed))) return null;
 } catch { return null; }
 return shaped(text);
   } catch { return null; } finally { t.clear(); }
 }
 
-export async function fallbackFetch(url: string, init?: RequestInit): Promise<Response> {
+export async function fallbackFetch(url: string, init?: RequestInit, accept?: AcceptOutput): Promise<Response> {
   const signal = init?.signal ?? undefined;
   const { system: origSystem, user, schema } = parseBody(init);
   if (!user) return new Response(JSON.stringify({ error: "Bad request body." }), { status: 503 });
@@ -166,18 +167,18 @@ export async function fallbackFetch(url: string, init?: RequestInit): Promise<Re
   const groq = process.env.GROQ_API_KEY;
   if (groq) {
     const res = await chatProvider(GROQ_URL, groq, GROQ_MODEL, system, user,
-      { reasoning_effort: "low", max_tokens: 4000 }, signal, schema, isRootArray);
+      { reasoning_effort: "low", max_tokens: 4000 }, signal, schema, isRootArray, accept);
     if (res) return res;
   }
   const gemini = process.env.GEMINI_API_KEY;
   if (gemini) {
-    const res = await geminiOriginal(GEMINI_TEXT_URL, gemini, init, signal);
+    const res = await geminiOriginal(GEMINI_TEXT_URL, gemini, init, signal, accept);
     if (res) return res;
   }
   const mistral = process.env.MISTRAL_API_KEY;
   if (mistral) {
     const res = await chatProvider(MISTRAL_URL, mistral, MISTRAL_MODEL, system, user,
-      { max_tokens: 4000 }, signal, schema, isRootArray);
+      { max_tokens: 4000 }, signal, schema, isRootArray, accept);
     if (res) return res;
   }
   return new Response(JSON.stringify({ error: "Text generation is unavailable." }),
@@ -192,22 +193,26 @@ const CAMPAIGN_SCHEMA: JsonRecord = {
   },
 };
 
-export async function fallbackCampaign(system: string, userPrompt: string): Promise<{ response: string } | null> {
+export async function fallbackCampaign(system: string, userPrompt: string, withCta=false, accept?: AcceptOutput): Promise<{ response: string } | null> {
+  const schema = withCta ? {
+    type:"OBJECT", required:[...CAMPAIGN_KEYS,"cta"],
+    properties:{...CAMPAIGN_SCHEMA.properties as JsonRecord,cta:{type:"STRING"}},
+  } : CAMPAIGN_SCHEMA;
   const init: RequestInit = {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-      generationConfig: { temperature: 0.8, maxOutputTokens: 800, responseMimeType: "application/json", responseSchema: CAMPAIGN_SCHEMA },
+      generationConfig: { temperature: 0.8, maxOutputTokens: 800, responseMimeType: "application/json", responseSchema: schema },
     }),
     cache: "no-store",
   };
-  const res = await fallbackFetch(GEMINI_TEXT_URL, init);
+  const res = await fallbackFetch(GEMINI_TEXT_URL, init, accept);
   if (!res.ok) return null;
   const j = (await res.json().catch(() => null)) as GeminiShaped | null;
   const text = (j?.candidates?.[0]?.content?.parts ?? []).map((p) => p?.text ?? "").join("");
   const parsed = extractJson(text);
-  if (parsed === null || !matches(parsed, CAMPAIGN_SCHEMA)) return null;
+  if (parsed === null || !matches(parsed, schema)) return null;
   return { response: JSON.stringify(parsed) };
 }
